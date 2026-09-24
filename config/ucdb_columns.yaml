@@ -1,0 +1,21 @@
+# Mappatura verificata sul file GHS_UCDB_REGION_EUROPE_R2024A.xlsx (versione V1-2).
+sheet: GENERAL_CHARACTERISTICS   # il file Excel ha 17 fogli; i dati base sono qui
+columns:
+  ucdb_id: ID_UC_G0
+  name: GC_UCN_MAI_2025          # nome principale (in inglese: Milan, Rome...)
+  aliases: GC_UCN_LIS_2025       # lista di nomi separati da ';' (include comuni vicini)
+  country_name: GC_CNT_GAD_2025
+  population: GC_POP_TOT_2025
+  area_km2: GC_UCA_KM2_2025
+  is_capital: GC_UCM_CAP
+  plausibility: GC_PLS_SCR_2025  # High / Medium / Low (controllo qualità del JRC)
+# Le coordinate NON sono nel file Excel: arrivano dal .gpkg (vedi README).
+# Se il .gpkg contiene queste colonne uso il centroide pesato per popolazione,
+# altrimenti il centroide geometrico del poligono.
+coordinates:
+  lat: GC_UCC_LAT_2025
+  lon: GC_UCC_LON_2025
+name_list_separator: ";"
+population_year: 2025
+min_population: 100000
+exclude_plausibility: [Low]

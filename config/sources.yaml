@@ -1,0 +1,37 @@
+# Registro delle fonti. Ogni numero in CityFit deve risalire a una voce di questo file.
+# commercial_use: true | false | unknown  -> "unknown" blocca l'uso in produzione finché non verificato.
+sources:
+  - source_id: ghsl_ucdb_r2024a
+    name: GHS Urban Centre Database R2024A
+    publisher: European Commission, Joint Research Centre (GHSL)
+    url: https://human-settlement.emergency.copernicus.eu/ghs_ucdb_2024.php
+    version: R2024A V1-2
+    license: CC BY 4.0
+    commercial_use: true
+    attribution: >-
+      Mari Rivero I. et al., GHS Urban Centre Database 2024, multitemporal and
+      multidimensional attributes, R2024A. European Commission, Joint Research Centre (JRC).
+    update_frequency: irregular
+    status: active
+    notes: Spina dorsale geografica. Gli "urban centre" sono nuclei densi, non aree funzionali (FUA).
+
+  - source_id: openstreetmap
+    name: OpenStreetMap
+    publisher: OpenStreetMap contributors
+    url: https://www.openstreetmap.org/copyright
+    license: ODbL 1.0
+    commercial_use: true
+    attribution: "© OpenStreetMap contributors"
+    update_frequency: continuous
+    status: planned
+    notes: Share-alike sui database derivati. Decidere come isolare le tabelle derivate da OSM.
+
+  - source_id: era5_copernicus
+    name: ERA5 reanalysis (Copernicus Climate Change Service)
+    publisher: ECMWF / C3S
+    url: https://cds.climate.copernicus.eu/
+    license: DA VERIFICARE
+    commercial_use: unknown
+    attribution: DA VERIFICARE
+    update_frequency: monthly
+    status: planned

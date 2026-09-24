@@ -1,0 +1,44 @@
+# Nome paese UCDB (GC_CNT_GAD) -> ISO 3166-1 alpha-3.
+# Il build si ferma e stampa i nomi mancanti: aggiungili qui quando carichi altre regioni.
+# XKX per il Kosovo è un codice convenzionale (non assegnato ufficialmente dall'ISO).
+Albania: ALB
+Austria: AUT
+Belarus: BLR
+Belgium: BEL
+Bosnia and Herzegovina: BIH
+Bulgaria: BGR
+Croatia: HRV
+Czechia: CZE
+Denmark: DNK
+Estonia: EST
+Finland: FIN
+France: FRA
+Germany: DEU
+Greece: GRC
+Hungary: HUN
+Iceland: ISL
+Ireland: IRL
+Italy: ITA
+Jersey: JEY
+Kosovo: XKX
+Latvia: LVA
+Lithuania: LTU
+Luxembourg: LUX
+Malta: MLT
+Moldova: MDA
+Montenegro: MNE
+Netherlands: NLD
+North Macedonia: MKD
+Norway: NOR
+Poland: POL
+Portugal: PRT
+Romania: ROU
+Russia: RUS
+Serbia: SRB
+Slovakia: SVK
+Slovenia: SVN
+Spain: ESP
+Sweden: SWE
+Switzerland: CHE
+Ukraine: UKR
+United Kingdom: GBR
