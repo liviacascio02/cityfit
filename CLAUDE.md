@@ -83,7 +83,9 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 ## Stato attuale
 - **Fase 0 completata:** 587 città europee (≥100.000 abitanti) con coordinate verificate,
   commit su GitHub.
-- **Clima scritto, colonne verificate, non ancora caricato sui dati veri** (`climate.py`, 10 test).
+- **Clima caricato sui dati veri** (27/09/2026): 3.513 valori, 6 variabili × 587 città, 9 mancanti
+  (1 Köppen, 8 PV). Report controllato: estremi credibili (Funchal/Las Palmas/Valletta i più caldi,
+  Yakutsk il più freddo, Bergen il più piovoso, Almería col più sole). `climate.py`, 11 test.
   Foglio `CLIMATE` dell'xlsx UCDB; colonne con suffisso per epoca (`CUR_1970`…`CUR_2010` osservato,
   `P45`/`P85` proiezioni RCP, non usate). Usiamo l'epoca osservata più recente:
   `temp_mean_annual` = CL_B01_CUR_2010, `temp_seasonality` = CL_B04_CUR_2010 / 100 (°C),
@@ -102,7 +104,13 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
 ## Decisioni aperte
-- Tenere o no le 131 città russe (visti, sanzioni, pagamenti).
+- Tenere o no le 131 città russe (visti, sanzioni, pagamenti). Nota: la regione "Europe" dell'UCDB
+  include tutta la Russia, anche la Siberia e l'Estremo Oriente (Yakutsk, Chita, Blagoveshchensk...).
+
+## Problemi noti
+- Città con nome in alfabeto non latino ricevono uno slug tipo `city-rus-7706`: `slugify` scarta
+  il cirillico. Serve una traslitterazione (o usare un alias latino).
+- In PowerShell `>` salva i file in UTF-16: per leggerli qui vanno decodificati.
 - Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
 ## Prossimi passi

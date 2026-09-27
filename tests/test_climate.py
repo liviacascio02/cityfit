@@ -144,3 +144,14 @@ def test_disabled_variable_is_skipped():
     obs = build_observations(sheet(), cfg, CITY_IDS, "snap@1")
     assert "climate.heat_stress_days" not in set(obs["variable_id"])
     assert obs.attrs["report"]["variabili disattivate"] == ["climate.heat_stress_days"]
+
+
+def test_inspect_handles_numeric_headers(tmp_path):
+    from cityfit.climate import inspect
+
+    xlsx = tmp_path / "f.xlsx"
+    with pd.ExcelWriter(xlsx) as w:
+        pd.DataFrame({1970: [1], "Note": ["x"]}).to_excel(w, sheet_name="Index", index=False)
+        pd.DataFrame({"ID": [1], "CL_B01_CUR_2010": [20.1]}).to_excel(w, sheet_name="CLIMATE", index=False)
+    out = inspect(xlsx, None, all_columns=True)
+    assert "1970" in out and "Note" in out and "CL_B01_CUR_2010" in out

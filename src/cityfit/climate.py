@@ -190,13 +190,14 @@ def inspect(path: Path, sheet: str | None, all_columns: bool = False, rows: int 
     out = []
     for name, df in sheets.items():
         show_all = bool(sheet) or all_columns
-        cols = [c for c in map(str, df.columns) if show_all or CLIMATE_HINTS.search(c)]
+        # Alcuni fogli hanno intestazioni numeriche (es. 1970): le cerchiamo col loro tipo originale.
+        cols = [c for c in df.columns if show_all or CLIMATE_HINTS.search(str(c))]
         if not cols:
             continue
         out.append(f"== foglio {name}")
         for c in cols:
             sample = ", ".join(map(str, df[c].head(3).tolist()))
-            out.append(f"   {c:<30} es. {sample}")
+            out.append(f"   {str(c):<30} es. {sample}")
     return "\n".join(out) or "Nessuna colonna climatica trovata: riprova con --sheet <nome foglio>."
 
 
