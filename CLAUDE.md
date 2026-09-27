@@ -36,6 +36,12 @@ L'utente sta imparando: spiega i passaggi in modo semplice e in italiano.
 
 ### Recommender (quando lo costruiremo)
 1. Vincoli rigidi prima (dove si può lavorare legalmente, budget).
+   **Accesso legale "chiuso per default":** una città si suggerisce solo se esiste una regola visto
+   verificata che dice che *quel* profilo (cittadinanza, percorso) può viverci e lavorarci.
+   Combinazione cittadinanza × Paese senza regola = città non suggerita ("non lo sappiamo ancora",
+   non "vietato"). Nessun Paese è escluso a priori.
+   Ostacoli pratici che non sono legali (sanzioni, pagamenti, voli) = avvisi mostrati accanto al
+   suggerimento, non esclusioni.
 2. Funzioni di utilità su scale assolute (non min-max sul dataset).
 3. Pesi ricavati da domande a coppie (trade-off), non da slider.
 4. Monte Carlo su pesi e intervalli dei dati → "Sydney è nella tua top 3 nell'82% degli scenari".
@@ -105,9 +111,13 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
+## Decisioni prese
+- **Città russe (27/09/2026):** restano nel database e sono suggeribili come le altre, ma solo a chi
+  può andarci legalmente (vedi "Accesso legale chiuso per default" nel recommender). Per i cittadini
+  UE serviranno avvisi pratici (sanzioni, carte di pagamento, voli). La regione "Europe" dell'UCDB
+  include tutta la Russia, anche Siberia ed Estremo Oriente (Yakutsk, Chita, Blagoveshchensk...).
+
 ## Decisioni aperte
-- Tenere o no le 131 città russe (visti, sanzioni, pagamenti). Nota: la regione "Europe" dell'UCDB
-  include tutta la Russia, anche la Siberia e l'Estremo Oriente (Yakutsk, Chita, Blagoveshchensk...).
 - Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
 ## Problemi noti
