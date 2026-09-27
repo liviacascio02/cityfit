@@ -85,19 +85,21 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
   commit su GitHub.
 - **Clima caricato sui dati veri** (27/09/2026): 3.513 valori, 6 variabili × 587 città, 9 mancanti
   (1 Köppen, 8 PV). Report controllato: estremi credibili (Funchal/Las Palmas/Valletta i più caldi,
-  Yakutsk il più freddo, Bergen il più piovoso, Almería col più sole). `climate.py`, 11 test.
+  Yakutsk il più freddo, Bergen il più piovoso, Almería col più sole). `climate.py`, 12 test.
   Foglio `CLIMATE` dell'xlsx UCDB; colonne con suffisso per epoca (`CUR_1970`…`CUR_2010` osservato,
   `P45`/`P85` proiezioni RCP, non usate). Usiamo l'epoca osservata più recente:
   `temp_mean_annual` = CL_B01_CUR_2010, `temp_seasonality` = CL_B04_CUR_2010 / 100 (°C),
   `precip_annual` = CL_B12_CUR_2010, `precip_seasonality` = CL_B15_CUR_2010 × 100 (nel file è una
-  frazione, non %), `koppen_code` = CL_KOP_CUR_2025 (codici 1–30; le colonne con scenari SSP fanno
-  pensare a Beck et al. 2023, non 2018), `pv_potential` = CL_REN_PVO_2020 (0/vuoto = mancante).
-  `heat_stress_days` (UTCI > 32 °C) è `enabled: false`: nessuna colonna UTCI nel foglio CLIMATE,
-  va cercata con `climate inspect --all`.
-  Escluse di proposito: B07 (escursione termica, valori 3–9 °C, incoerenti) e WDS
-  (misura il riscaldamento rispetto al 1961–1990, non il caldo).
-  `reference_period` è l'etichetta dell'epoca UCDB ("2010"): anni esatti da verificare nel foglio Index
-  (`climate inspect --sheet Index --rows 100`). Range di plausibilità da ricontrollare dopo il primo load.
+  frazione, non %), `koppen_code` = CL_KOP_CUR_2025 (codici 1–30), `pv_potential` = CL_REN_PVO_2020
+  (0/vuoto = mancante).
+  Fonti originali (dal foglio Index): bioclimatiche = Wouters (2021), rianalisi, media del decennio
+  (per "2010" circa 2010–2018); Köppen = Beck et al. (2018), periodo 1980–2016 (ma le colonne SSP
+  esistono solo nella versione 2023: citazione JRC forse imprecisa); PV = Global Solar Atlas 2.0.
+  **L'UCDB non contiene UTCI / giorni di stress da caldo**: `heat_stress_days` resta `enabled: false`
+  finché non troviamo un'altra fonte (es. ERA5-HEAT, licenza da verificare). C'è solo HZ_CEV_HEW
+  (conteggio di eventi heatwave), che è un'altra cosa. Nel foglio CLIMATE ci sono anche il vento
+  (CL_REN_W01/W05, m/s), per ora non usato.
+  Escluse di proposito: B07 (escursione termica, valori 3–9 °C, incoerenti) e WDS.
   Il sito GHSL è bloccato dalla rete delle sessioni cloud: i comandi sui dati veri si lanciano sul PC di Livia.
   I dati sono a bassa risoluzione: città vicine possono avere valori identici.
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
@@ -106,15 +108,16 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 ## Decisioni aperte
 - Tenere o no le 131 città russe (visti, sanzioni, pagamenti). Nota: la regione "Europe" dell'UCDB
   include tutta la Russia, anche la Siberia e l'Estremo Oriente (Yakutsk, Chita, Blagoveshchensk...).
+- Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
 ## Problemi noti
 - Città con nome in alfabeto non latino ricevono uno slug tipo `city-rus-7706`: `slugify` scarta
   il cirillico. Serve una traslitterazione (o usare un alias latino).
-- In PowerShell `>` salva i file in UTF-16: per leggerli qui vanno decodificati.
-- Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
+- In PowerShell `>` salva i file in UTF-16 e può fallire con caratteri strani: usare `--out <file>`
+  di `climate inspect`/`report`, che scrive in UTF-8.
 
 ## Prossimi passi
-1. `climate load` + `report` sui dati veri, verificare; trovare la colonna UTCI; anni esatti delle epoche.
+1. Trovare una fonte per i giorni di caldo (UTCI) con licenza compatibile.
 2. Temperature e piogge **mensili** (Open-Meteo o ERA5), dopo aver verificato la licenza.
 3. Lifestyle da OpenStreetMap (mare, verde, locali, trasporto pubblico); attenzione allo share-alike ODbL.
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.

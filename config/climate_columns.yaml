@@ -3,8 +3,17 @@
 # Nomi di foglio e colonne verificati con `climate inspect` sul file
 # GHS_UCDB_REGION_EUROPE_R2024A.xlsx il 27/09/2026. Le colonne hanno un suffisso per epoca:
 # CUR_1970 ... CUR_2010 = clima osservato; P45/P85 = proiezioni RCP 4.5 / 8.5 (non usate).
-# Usiamo l'epoca osservata più recente. `reference_period` è l'etichetta dell'epoca UCDB:
-# gli anni esatti che copre sono ancora DA VERIFICARE nel foglio Index / documentazione UCDB.
+# Usiamo l'epoca osservata più recente.
+# Dal foglio Index dell'xlsx (letto il 27/09/2026):
+#   B01/B04/B07/B12/B15 = "mean in the decade - reanalysis data", fonte Wouters, H. (2021)
+#     (indicatori bioclimatici da rianalisi ERA5, Copernicus). "2010" = decennio 2010: il dataset
+#     di Wouters arriva al 2018, quindi in pratica circa 2010-2018 (anni esatti non indicati).
+#   KOP = Beck, H. et al. (2018), classe della maggior parte della superficie del centro urbano.
+#     Attenzione: le colonne di scenario SSP esistono solo nella versione 2023 di Beck, quindi la
+#     citazione del JRC potrebbe essere imprecisa.
+#   PVO = World Bank, Global Solar Atlas 2.0, media giornaliera in kWh/kWp.
+#   Nell'UCDB NON esiste un indicatore UTCI / giorni di stress da caldo (c'è solo il conteggio
+#   di eventi "heatwave" HZ_CEV_HEW, che è un'altra cosa).
 # Una variabile con `enabled: false` resta qui documentata ma non viene caricata.
 
 sheet: CLIMATE
@@ -21,7 +30,7 @@ variables:
     range: [-30, 35]
     missing_values: []
     higher_is_better: null  # dipende dall'utente
-    description: Media annua della temperatura dell'aria.
+    description: Media annua della temperatura dell'aria nel decennio 2010. Fonte originale Wouters (2021), via GHS-UCDB.
 
   climate.temp_seasonality:
     column: CL_B04_CUR_2010
@@ -32,7 +41,7 @@ variables:
     range: [0, 25]
     missing_values: []
     higher_is_better: null
-    description: Deviazione standard delle temperature medie mensili (quanto cambiano estate e inverno).
+    description: Deviazione standard delle temperature medie mensili (quanto cambiano estate e inverno). Fonte originale Wouters (2021), via GHS-UCDB.
 
   climate.precip_annual:
     column: CL_B12_CUR_2010
@@ -43,7 +52,7 @@ variables:
     range: [0, 5000]
     missing_values: []
     higher_is_better: null
-    description: Pioggia (e neve equivalente) totale in un anno.
+    description: Pioggia (e neve equivalente) totale in un anno, media del decennio 2010. Fonte originale Wouters (2021), via GHS-UCDB.
 
   climate.precip_seasonality:
     column: CL_B15_CUR_2010
@@ -54,19 +63,19 @@ variables:
     range: [0, 250]
     missing_values: []
     higher_is_better: null
-    description: Coefficiente di variazione delle piogge mensili (alto = piogge concentrate in pochi mesi).
+    description: Coefficiente di variazione delle piogge mensili (alto = piogge concentrate in pochi mesi). Fonte originale Wouters (2021), via GHS-UCDB.
 
   climate.koppen_code:
     column: CL_KOP_CUR_2025
     label: Classe climatica di Köppen-Geiger
     unit: code
     scale: 1
-    reference_period: "2025"
-    range: [1, 30]          # codici Beck et al.: le colonne con scenari SSP fanno pensare alla versione 2023
+    reference_period: "1980-2016"   # periodo "attuale" della mappa Beck et al. (2018), come citato nell'Index
+    range: [1, 30]
     integer: true
     missing_values: [0]
     higher_is_better: null
-    description: Codice 1-30 della classificazione Köppen-Geiger (Beck et al.). È una categoria, non una misura.
+    description: Codice 1-30 della classificazione Köppen-Geiger (Beck et al. 2018), prevalente sulla superficie del centro urbano. È una categoria, non una misura.
 
   climate.pv_potential:
     column: CL_REN_PVO_2020
@@ -77,10 +86,10 @@ variables:
     range: [1, 8]
     missing_values: [0]     # nel file 0 significa "dato mancante"
     higher_is_better: true
-    description: Energia prodotta da un pannello solare; usato come indicatore di quanto sole c'è.
+    description: Energia prodotta ogni giorno da un pannello solare; usato come indicatore di quanto sole c'è. Fonte originale Global Solar Atlas 2.0 (World Bank), via GHS-UCDB.
 
   climate.heat_stress_days:
-    enabled: false          # nessuna colonna UTCI nel foglio CLIMATE: cercarla con `inspect --all`
+    enabled: false          # l'UCDB non ha questo indicatore: servirà un'altra fonte (es. ERA5-HEAT, licenza da verificare)
     column: null
     label: Giorni di forte stress da caldo
     unit: days/year

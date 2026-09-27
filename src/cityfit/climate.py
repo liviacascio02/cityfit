@@ -215,13 +215,22 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("--db", type=Path, default=DEFAULT_DB)
     pr = sub.add_parser("report")
     pr.add_argument("--db", type=Path, default=DEFAULT_DB)
+    for sp in (pi, pr):
+        sp.add_argument("--out", type=Path, help="salva il risultato in questo file (UTF-8)")
     args = p.parse_args(argv)
 
-    if args.cmd == "inspect":
-        print(inspect(args.path, args.sheet, args.all, args.rows))
-        return 0
-    if args.cmd == "report":
-        print(report(args.db))
+    # Su Windows la console non sa scrivere tutti i caratteri (es. nomi con accenti rovinati):
+    # meglio un carattere sostituito che un programma che si blocca.
+    sys.stdout.reconfigure(errors="replace")
+
+    if args.cmd in ("inspect", "report"):
+        text = (inspect(args.path, args.sheet, args.all, args.rows) if args.cmd == "inspect"
+                else report(args.db))
+        if args.out:
+            args.out.write_text(text + "\n", encoding="utf-8")
+            print(f"Salvato in {args.out}")
+        else:
+            print(text)
         return 0
 
     cfg = yaml.safe_load((CONFIG / "climate_columns.yaml").read_text(encoding="utf-8"))

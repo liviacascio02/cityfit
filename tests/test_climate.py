@@ -155,3 +155,13 @@ def test_inspect_handles_numeric_headers(tmp_path):
         pd.DataFrame({"ID": [1], "CL_B01_CUR_2010": [20.1]}).to_excel(w, sheet_name="CLIMATE", index=False)
     out = inspect(xlsx, None, all_columns=True)
     assert "1970" in out and "Note" in out and "CL_B01_CUR_2010" in out
+
+
+def test_inspect_out_writes_utf8_file(tmp_path):
+    from cityfit.climate import main
+
+    xlsx = tmp_path / "f.xlsx"
+    pd.DataFrame({"CL_B01_CUR_2010": ["M\x81nchen"]}).to_excel(xlsx, sheet_name="CLIMATE", index=False)
+    out = tmp_path / "colonne.txt"
+    assert main(["inspect", str(xlsx), "--all", "--out", str(out)]) == 0
+    assert "M\x81nchen" in out.read_text(encoding="utf-8")
