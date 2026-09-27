@@ -31,15 +31,22 @@ L'utente sta imparando: spiega i passaggi in modo semplice e in italiano.
 - Pipeline batch in Python (pandas), niente real-time.
 - Database: DuckDB (`data/cityfit.duckdb`), formato "lungo" per le osservazioni.
 - Più avanti: frontend Next.js, scoring precalcolato; Streamlit solo come dashboard interna.
-- Visti: regole curate a mano per percorso e Paese di destinazione, mai ML.
+- Visti: regole curate a mano per percorso e Paese di destinazione, mai ML (vedi Recommender).
 - Tasse: motore a regole con parametri per Paese/anno e test contro calcolatori ufficiali.
 
 ### Recommender (quando lo costruiremo)
 1. Vincoli rigidi prima (dove si può lavorare legalmente, budget).
-   **Accesso legale "chiuso per default":** una città si suggerisce solo se esiste una regola visto
-   verificata che dice che *quel* profilo (cittadinanza, percorso) può viverci e lavorarci.
-   Combinazione cittadinanza × Paese senza regola = città non suggerita ("non lo sappiamo ancora",
-   non "vietato"). Nessun Paese è escluso a priori.
+   **Accesso legale per percorsi, "chiuso per default":** il vincolo non è "ha già un visto" ma
+   "esiste un percorso di cui il profilo ha i requisiti". Per ogni cittadinanza × Paese di
+   destinazione si curano a mano i percorsi (es. Working Holiday Australia, F-1 USA, visto di lavoro
+   qualificato, libera circolazione UE), ognuno con: requisiti (età, cittadinanza, studi, offerta di
+   lavoro, fondi), cosa permette (vivere / studiare / lavorare, limiti come il lavoro solo on-campus
+   dell'F-1), durata, e quanto è certo ottenerlo (quasi certo vs lotteria H-1B).
+   - Visto già posseduto dall'utente (es. Livia ha un F-1 a New York) = percorso attivo, con i suoi limiti.
+   - Requisiti soddisfatti = città suggerita, mostrando quale percorso usare.
+   - Nessun percorso possibile, o percorso non ancora scritto = città non suggerita
+     ("non lo sappiamo ancora", non "vietato"). Nessun Paese è escluso a priori.
+   - L'incertezza del percorso (lotterie, quote) entra nel Monte Carlo.
    Ostacoli pratici che non sono legali (sanzioni, pagamenti, voli) = avvisi mostrati accanto al
    suggerimento, non esclusioni.
 2. Funzioni di utilità su scale assolute (non min-max sul dataset).
