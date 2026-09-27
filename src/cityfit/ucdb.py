@@ -120,8 +120,34 @@ def fix_mojibake(text):
             return text
 
 
+# Lettere che NFKD non scompone (senza questa tabella "Łódź" diventerebbe "odz") e
+# traslitterazione di cirillico e greco (senza, "Москва" diventerebbe una stringa vuota).
+_LATIN = {"ß": "ss", "ø": "o", "Ø": "O", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ł": "l",
+          "Ł": "L", "đ": "d", "Đ": "D", "þ": "th", "Þ": "Th", "ð": "d", "Ð": "D", "ı": "i", "ħ": "h",
+          "Ħ": "H"}
+_CYRILLIC = dict(zip("абвгдезийклмнопрстуфхцыэ", "abvgdeziyklmnoprstufkhcye"))
+_CYRILLIC.update({"ё": "e", "ж": "zh", "ч": "ch", "ш": "sh", "щ": "shch", "ъ": "", "ь": "",
+                  "ю": "yu", "я": "ya", "є": "ye", "і": "i", "ї": "yi", "ґ": "g", "ў": "u",
+                  "ђ": "dj", "ј": "j", "љ": "lj", "њ": "nj", "ћ": "c", "џ": "dz", "ѓ": "gj",
+                  "ќ": "kj", "ѕ": "dz", "х": "kh", "ц": "ts"})
+_GREEK = dict(zip("αβγδεζηικλμνξοπρστυφχω", "abgdeziiklmnxoprsstyfho"))
+_GREEK.update({"θ": "th", "ψ": "ps", "χ": "ch"})
+_TRANSLIT = {**_LATIN}
+for _table in (_CYRILLIC, _GREEK):
+    for _k, _v in _table.items():
+        _TRANSLIT[_k] = _v
+        _TRANSLIT[_k.upper()] = _v.capitalize()
+
+
 def to_ascii(text: str) -> str:
-    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().strip()
+    # Lettera per lettera: prima così com'è (й, ї hanno una voce propria), poi senza accenti
+    # (così anche le lettere greche accentate come ή trovano la loro voce).
+    base = "".join(
+        _TRANSLIT[ch] if ch in _TRANSLIT
+        else "".join(_TRANSLIT.get(c, c) for c in unicodedata.normalize("NFD", ch))
+        for ch in unicodedata.normalize("NFC", text)
+    )
+    return unicodedata.normalize("NFKD", base).encode("ascii", "ignore").decode().strip()
 
 
 def slugify(text: str) -> str:

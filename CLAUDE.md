@@ -111,8 +111,10 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 - Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
 ## Problemi noti
-- Città con nome in alfabeto non latino ricevono uno slug tipo `city-rus-7706`: `slugify` scarta
-  il cirillico. Serve una traslitterazione (o usare un alias latino).
+- (Risolto il 27/09/2026) `to_ascii` scartava cirillico, greco e lettere come Ł/ß/ø
+  (Łódź → `odz`, nomi russi → `city-rus-<id>`). Ora c'è una tabella di traslitterazione scritta a mano
+  in `ucdb.py` (niente `unidecode`: licenza GPL). Russo e ucraino condividono le regole, quindi
+  alcuni nomi ucraini escono approssimati (Київ → `kiyiv`).
 - In PowerShell `>` salva i file in UTF-16 e può fallire con caratteri strani: usare `--out <file>`
   di `climate inspect`/`report`, che scrive in UTF-8.
 
