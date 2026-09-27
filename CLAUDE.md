@@ -31,11 +31,24 @@ L'utente sta imparando: spiega i passaggi in modo semplice e in italiano.
 - Pipeline batch in Python (pandas), niente real-time.
 - Database: DuckDB (`data/cityfit.duckdb`), formato "lungo" per le osservazioni.
 - Più avanti: frontend Next.js, scoring precalcolato; Streamlit solo come dashboard interna.
-- Visti: regole curate a mano per percorso e Paese di destinazione, mai ML.
+- Visti: regole curate a mano per percorso e Paese di destinazione, mai ML (vedi Recommender).
 - Tasse: motore a regole con parametri per Paese/anno e test contro calcolatori ufficiali.
 
 ### Recommender (quando lo costruiremo)
 1. Vincoli rigidi prima (dove si può lavorare legalmente, budget).
+   **Accesso legale per percorsi, "chiuso per default":** il vincolo non è "ha già un visto" ma
+   "esiste un percorso di cui il profilo ha i requisiti". Per ogni cittadinanza × Paese di
+   destinazione si curano a mano i percorsi (es. Working Holiday Australia, F-1 USA, visto di lavoro
+   qualificato, libera circolazione UE), ognuno con: requisiti (età, cittadinanza, studi, offerta di
+   lavoro, fondi), cosa permette (vivere / studiare / lavorare, limiti come il lavoro solo on-campus
+   dell'F-1), durata, e quanto è certo ottenerlo (quasi certo vs lotteria H-1B).
+   - Visto già posseduto dall'utente (es. Livia ha un F-1 a New York) = percorso attivo, con i suoi limiti.
+   - Requisiti soddisfatti = città suggerita, mostrando quale percorso usare.
+   - Nessun percorso possibile, o percorso non ancora scritto = città non suggerita
+     ("non lo sappiamo ancora", non "vietato"). Nessun Paese è escluso a priori.
+   - L'incertezza del percorso (lotterie, quote) entra nel Monte Carlo.
+   Ostacoli pratici che non sono legali (sanzioni, pagamenti, voli) = avvisi mostrati accanto al
+   suggerimento, non esclusioni.
 2. Funzioni di utilità su scale assolute (non min-max sul dataset).
 3. Pesi ricavati da domande a coppie (trade-off), non da slider.
 4. Monte Carlo su pesi e intervalli dei dati → "Sydney è nella tua top 3 nell'82% degli scenari".
@@ -105,14 +118,20 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
+## Decisioni prese
+- **Città russe (27/09/2026):** restano nel database e sono suggeribili come le altre, ma solo a chi
+  può andarci legalmente (vedi "Accesso legale chiuso per default" nel recommender). Per i cittadini
+  UE serviranno avvisi pratici (sanzioni, carte di pagamento, voli). La regione "Europe" dell'UCDB
+  include tutta la Russia, anche Siberia ed Estremo Oriente (Yakutsk, Chita, Blagoveshchensk...).
+
 ## Decisioni aperte
-- Tenere o no le 131 città russe (visti, sanzioni, pagamenti). Nota: la regione "Europe" dell'UCDB
-  include tutta la Russia, anche la Siberia e l'Estremo Oriente (Yakutsk, Chita, Blagoveshchensk...).
 - Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
 ## Problemi noti
-- Città con nome in alfabeto non latino ricevono uno slug tipo `city-rus-7706`: `slugify` scarta
-  il cirillico. Serve una traslitterazione (o usare un alias latino).
+- (Risolto il 27/09/2026) `to_ascii` scartava cirillico, greco e lettere come Ł/ß/ø
+  (Łódź → `odz`, nomi russi → `city-rus-<id>`). Ora c'è una tabella di traslitterazione scritta a mano
+  in `ucdb.py` (niente `unidecode`: licenza GPL). Russo e ucraino condividono le regole, quindi
+  alcuni nomi ucraini escono approssimati (Київ → `kiyiv`).
 - In PowerShell `>` salva i file in UTF-16 e può fallire con caratteri strani: usare `--out <file>`
   di `climate inspect`/`report`, che scrive in UTF-8.
 

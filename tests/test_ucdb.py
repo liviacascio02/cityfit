@@ -84,3 +84,18 @@ def test_fix_mojibake():
 
 def test_slugify():
     assert slugify("Zürich") == "zurich"
+
+
+@pytest.mark.parametrize("name, slug", [
+    ("Łódź", "lodz"), ("Gießen", "giessen"), ("Tromsø", "tromso"), ("Þórshöfn", "thorshofn"),
+    ("Нижний Новгород", "nizhniy-novgorod"), ("Ростов-на-Дону", "rostov-na-donu"),
+    ("Θεσσαλονίκη", "thessaloniki"), ("Αθήνα", "athina"),
+])
+def test_slugify_transliterates_instead_of_dropping(name, slug):
+    assert slugify(name) == slug
+
+
+def test_ascii_name_never_empty_for_cyrillic():
+    from cityfit.ucdb import to_ascii
+
+    assert to_ascii("Москва") == "Moskva"
