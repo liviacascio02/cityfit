@@ -48,7 +48,8 @@ config/ucdb_columns.yaml  mappatura colonne UCDB (foglio GENERAL_CHARACTERISTICS
 config/countries.yaml     nome paese UCDB -> ISO3 (il build si ferma se ne manca uno)
 db/schema.sql             tabelle: sources, source_snapshots, cities, variables, observations
 src/cityfit/ucdb.py       build della tabella cities
-src/cityfit/climate.py    carica 7 variabili climatiche in observations (NON ancora su GitHub)
+src/cityfit/climate.py    carica 7 variabili climatiche in observations
+config/climate_columns.yaml  foglio/colonne/periodi del clima nell'UCDB (DA VERIFICARE sul file vero)
 tests/                    pytest (test_ucdb.py, test_climate.py)
 data/raw/                 file scaricati (non versionati)
 data/processed/           output (non versionati)
@@ -82,13 +83,16 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 ## Stato attuale
 - **Fase 0 completata:** 587 città europee (≥100.000 abitanti) con coordinate verificate,
   commit su GitHub.
-- **Clima scritto** (`climate.py`, 6 test), da eseguire e committare sul PC locale.
-  Al 27/09/2026 `climate.py` e `test_climate.py` esistono solo sul PC di Livia, non nel repo.
+- **Clima scritto ma non ancora eseguito sui dati veri** (`climate.py`, 9 test su dati sintetici).
   Variabili: `climate.temp_mean_annual`, `temp_seasonality` (B04/100, in °C),
   `precip_annual`, `precip_seasonality`, `koppen_code` (Beck et al. 2018, codici 1–30),
   `pv_potential` (0 = mancante; proxy del sole), `heat_stress_days` (UTCI > 32 °C).
   Escluse di proposito: B07 (escursione termica, valori incoerenti) e WDS
   (misura il riscaldamento rispetto al 1961–1990, non il caldo).
+  I nomi di foglio/colonne e i periodi di riferimento in `config/climate_columns.yaml` sono `null`:
+  vanno letti dal file vero con `python -m cityfit.climate inspect` (il sito GHSL è bloccato
+  dalla rete delle sessioni cloud, quindi va fatto sul PC di Livia). Finché restano `null`,
+  `climate load` si ferma. Anche i range di plausibilità sono da ricontrollare sui dati veri.
   I dati sono a bassa risoluzione: città vicine possono avere valori identici.
 
 ## Decisioni aperte
@@ -96,7 +100,7 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 - Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
 ## Prossimi passi
-1. Eseguire `climate load` + `report`, verificare, commit.
+1. `climate inspect` sul file vero, compilare `config/climate_columns.yaml`, poi `climate load` + `report`, verificare, commit.
 2. Temperature e piogge **mensili** (Open-Meteo o ERA5), dopo aver verificato la licenza.
 3. Lifestyle da OpenStreetMap (mare, verde, locali, trasporto pubblico); attenzione allo share-alike ODbL.
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
