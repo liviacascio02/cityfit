@@ -1,0 +1,39 @@
+# Clima mese per mese da ERA5-Land monthly (source_id: era5_land_monthly in sources.yaml).
+dataset: reanalysis-era5-land-monthly-means
+source_id: era5_land_monthly
+
+# Periodo di riferimento: la "normale climatica" standard dell'Organizzazione Meteorologica Mondiale.
+years: [1991, 2020]
+
+# Le città si raggruppano in riquadri di `tile_degrees` gradi: una richiesta a Copernicus per
+# riquadro. `margin_degrees` allarga ogni riquadro, così le città sul bordo hanno celle vicine.
+tile_degrees: 5
+margin_degrees: 0.3
+
+# ERA5-Land ha dati solo sulla terraferma (0,1° ≈ 9 km). Per le città sulla costa si usa la cella
+# di terra più vicina, ma non più lontana di questa distanza. Oltre: dato mancante, contato.
+max_land_distance_km: 25
+
+# Intervallo: percentili tra gli anni del periodo (es. agosto più fresco e più caldo "tipico").
+interval_percentiles: [10, 90]
+
+variables:
+  temp_mean:
+    cds_name: 2m_temperature
+    nc_name: t2m
+    label: Temperatura media del mese
+    unit: "°C"
+    range: [-50, 40]
+    higher_is_better: null
+    description: >-
+      Media mensile della temperatura dell'aria a 2 m (giorno e notte insieme: le massime del
+      pomeriggio sono più alte). Normale 1991-2020, ERA5-Land.
+  precip:
+    cds_name: total_precipitation
+    nc_name: tp
+    label: Precipitazioni del mese
+    unit: mm
+    range: [0, 1500]
+    higher_is_better: null
+    description: >-
+      Pioggia (e neve equivalente) totale del mese. Normale 1991-2020, ERA5-Land.

@@ -26,12 +26,19 @@ sources:
     status: planned
     notes: Share-alike sui database derivati. Decidere come isolare le tabelle derivate da OSM.
 
-  - source_id: era5_copernicus
-    name: ERA5 reanalysis (Copernicus Climate Change Service)
-    publisher: ECMWF / C3S
-    url: https://cds.climate.copernicus.eu/
-    license: DA VERIFICARE
-    commercial_use: unknown
-    attribution: DA VERIFICARE
+  - source_id: era5_land_monthly
+    name: ERA5-Land monthly averaged data from 1950 to present
+    publisher: ECMWF / Copernicus Climate Change Service (C3S)
+    url: https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means
+    license: CC BY 4.0
+    commercial_use: true
+    attribution: >-
+      Muñoz Sabater, J. (2019): ERA5-Land monthly averaged data from 1950 to present.
+      Copernicus Climate Change Service (C3S) Climate Data Store (CDS).
+      Contains modified Copernicus Climate Change Service information.
     update_frequency: monthly
-    status: planned
+    status: active
+    notes: >-
+      Licenza letta da Livia sulla pagina del dataset (Terms of use: "CC-BY licence", accettata il
+      27/09/2026). Risoluzione 0,1° (~9 km), solo terraferma: per le città costiere servirà la cella
+      di terra più vicina. Download con `cdsapi` e chiave in ~/.cdsapirc (mai nel repo).

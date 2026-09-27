@@ -12,7 +12,9 @@ config/countries.yaml     nomi paese UCDB -> codici ISO3
 db/schema.sql             schema DuckDB (sources, snapshots, cities, variables, observations)
 src/cityfit/ucdb.py       ispezione e costruzione della tabella cities
 src/cityfit/climate.py    variabili climatiche UCDB -> observations
-config/climate_columns.yaml  foglio e colonne del clima (da verificare sul file vero)
+config/climate_columns.yaml  foglio e colonne del clima UCDB
+src/cityfit/era5.py       temperatura e pioggia mese per mese (ERA5-Land, 1991-2020)
+config/era5.yaml          periodo, riquadri e controlli per ERA5-Land
 tests/                    test su dati sintetici
 data/raw/                 file scaricati (non versionati)
 data/processed/           output (non versionati)
@@ -46,6 +48,15 @@ python -m cityfit.climate report
 ```
 `inspect` mostra i fogli e le colonne che sembrano climatiche: copiali in
 `config/climate_columns.yaml`. Finché lì c'è un campo `null`, `load` si ferma.
+
+## Clima mese per mese (ERA5-Land)
+Serve un account gratuito su cds.climate.copernicus.eu, la licenza accettata sulla pagina del
+dataset e la chiave in `~/.cdsapirc` (mai nel repo). Poi:
+```powershell
+python -m cityfit.era5 download   # lungo: si può interrompere e rilanciare, riparte da dove era
+python -m cityfit.era5 load
+```
+I file vanno in `data/raw/era5_land/` con un `manifest.json` (sha256 di ogni file).
 
 ## Regole del progetto
 - Nessuna fonte con `commercial_use: unknown` finisce in produzione.

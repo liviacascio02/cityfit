@@ -4,5 +4,9 @@ openpyxl>=3.1
 duckdb>=1.0
 pyarrow>=15
 pytest>=8
+# clima mensile da Copernicus (ERA5-Land):
+cdsapi>=0.7
+xarray>=2024.1
+netCDF4>=1.7
 # solo se usi il GeoPackage (coordinate dai poligoni):
 geopandas>=0.14
