@@ -11,6 +11,8 @@ config/ucdb_columns.yaml  mappatura colonne UCDB -> CityFit (verificata sul file
 config/countries.yaml     nomi paese UCDB -> codici ISO3
 db/schema.sql             schema DuckDB (sources, snapshots, cities, variables, observations)
 src/cityfit/ucdb.py       ispezione e costruzione della tabella cities
+src/cityfit/climate.py    variabili climatiche UCDB -> observations
+config/climate_columns.yaml  foglio e colonne del clima (da verificare sul file vero)
 tests/                    test su dati sintetici
 data/raw/                 file scaricati (non versionati)
 data/processed/           output (non versionati)
@@ -34,6 +36,16 @@ $env:PYTHONPATH = "src"
 python -m cityfit.ucdb build data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx --gpkg data\raw\GHS_UCDB_REGION_EUROPE_R2024A.gpkg
 ```
 Controlla poi `data/processed/cities.csv`.
+
+## Clima
+Il `build` ricrea il database da zero, quindi dopo va sempre rilanciato il clima:
+```powershell
+python -m cityfit.climate inspect data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx   # solo la prima volta
+python -m cityfit.climate load data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx
+python -m cityfit.climate report
+```
+`inspect` mostra i fogli e le colonne che sembrano climatiche: copiali in
+`config/climate_columns.yaml`. Finché lì c'è un campo `null`, `load` si ferma.
 
 ## Regole del progetto
 - Nessuna fonte con `commercial_use: unknown` finisce in produzione.

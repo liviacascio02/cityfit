@@ -1,0 +1,127 @@
+# CityFit — contesto del progetto
+
+## Cos'è
+Piattaforma che aiuta persone di 18–35 anni a scegliere in quale città trasferirsi,
+confrontando il loro profilo (cittadinanza, professione, budget, preferenze) con dati
+sulle città. Nasce come progetto portfolio di Data Science, con l'obiettivo di poter
+diventare un prodotto reale.
+
+Autrice: Livia Cascio (GitHub `liviacascio02`, repo privato `cityfit`).
+Sistema: Windows, PowerShell, Python 3.13, ambiente virtuale `.venv`.
+L'utente sta imparando: spiega i passaggi in modo semplice e in italiano.
+
+## Principi di progetto (non negoziabili)
+1. **Ogni numero ha fonte, licenza, data e metodo.** Tutto passa dal registro
+   `config/sources.yaml` e dalla tabella `source_snapshots` (con hash del file).
+2. **Licenze:** una fonte con `commercial_use: unknown` o `false` non va in produzione.
+   Niente scraping di LinkedIn, Glassdoor, Indeed.
+3. **Copertura ampia ma onesta, a tre livelli:**
+   - Tier A (~40–60 città): dati economici ufficiali verificati, tasse esatte;
+   - Tier B (~300–600): statistiche regionali armonizzate (OCSE, Eurostat, BLS...);
+   - Tier C (migliaia): lifestyle globale; costi e stipendi *stimati* da un modello
+     gerarchico, sempre con intervallo.
+   I dati di lifestyle (clima, OSM, aria) sono globali per tutte le città.
+4. **Valori `modelled`/`estimated` devono avere `value_low`/`value_high`**: lo impone lo schema.
+5. **Scarti di dati sempre contati e stampati, mai silenziosi.** Controlli di plausibilità
+   che fermano la pipeline invece di caricare dati sbagliati.
+6. **Il database è un prodotto derivato:** si ricostruisce da zero dai file in `data/raw/`.
+7. **Meglio nessun dato che un dato fuorviante.**
+
+## Architettura
+- Pipeline batch in Python (pandas), niente real-time.
+- Database: DuckDB (`data/cityfit.duckdb`), formato "lungo" per le osservazioni.
+- Più avanti: frontend Next.js, scoring precalcolato; Streamlit solo come dashboard interna.
+- Visti: regole curate a mano per percorso e Paese di destinazione, mai ML.
+- Tasse: motore a regole con parametri per Paese/anno e test contro calcolatori ufficiali.
+
+### Recommender (quando lo costruiremo)
+1. Vincoli rigidi prima (dove si può lavorare legalmente, budget).
+2. Funzioni di utilità su scale assolute (non min-max sul dataset).
+3. Pesi ricavati da domande a coppie (trade-off), non da slider.
+4. Monte Carlo su pesi e intervalli dei dati → "Sydney è nella tua top 3 nell'82% degli scenari".
+   Evitare la precisione falsa tipo "Sydney 91%".
+
+## Struttura del repo
+```
+config/sources.yaml       registro fonti e licenze
+config/ucdb_columns.yaml  mappatura colonne UCDB (foglio GENERAL_CHARACTERISTICS)
+config/countries.yaml     nome paese UCDB -> ISO3 (il build si ferma se ne manca uno)
+db/schema.sql             tabelle: sources, source_snapshots, cities, variables, observations
+src/cityfit/ucdb.py       build della tabella cities
+src/cityfit/climate.py    carica 7 variabili climatiche in observations
+config/climate_columns.yaml  foglio/colonne/periodi del clima nell'UCDB (DA VERIFICARE sul file vero)
+tests/                    pytest (test_ucdb.py, test_climate.py)
+data/raw/                 file scaricati (non versionati)
+data/processed/           output (non versionati)
+```
+
+## Comandi
+```powershell
+.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "src"
+pytest
+python -m cityfit.ucdb build data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx --gpkg data\raw\GHS_UCDB_REGION_EUROPE_R2024A.gpkg
+python -m cityfit.climate load data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx
+python -m cityfit.climate report
+```
+Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
+
+## Fonte principale: GHS Urban Centre Database R2024A (versione V1-2)
+- Commissione Europea, JRC. Licenza CC BY 4.0 (uso commerciale ok, citare la fonte).
+- Scaricato per ora solo la regione Europa (`GHS_UCDB_REGION_EUROPE_R2024A`).
+- L'`.xlsx` ha 17 fogli tematici; il `.gpkg` ha 16 layer, tra cui `UC_centroids`.
+- Stranezze già gestite:
+  - le coordinate non sono nell'Excel ma nel layer `UC_centroids` del `.gpkg`,
+    colonne `GC_UCC_LAT_2025`/`GC_UCC_LON_2025` in **metri Mollweide (ESRI:54009)**,
+    convertite in WGS84 → `coord_method = 'pop_weighted'`;
+  - accenti corrotti (mojibake) nella lista dei nomi, riparati da `fix_mojibake`;
+  - esclusi 3 centri con plausibilità JRC "Low".
+- Gli "urban centre" sono nuclei densi che fondono città contigue
+  (es. "Essen" = Ruhr, Milano include Monza). Per affitti e stipendi servirà un livello più fine
+  (aree funzionali/FUA).
+
+## Stato attuale
+- **Fase 0 completata:** 587 città europee (≥100.000 abitanti) con coordinate verificate,
+  commit su GitHub.
+- **Clima caricato sui dati veri** (27/09/2026): 3.513 valori, 6 variabili × 587 città, 9 mancanti
+  (1 Köppen, 8 PV). Report controllato: estremi credibili (Funchal/Las Palmas/Valletta i più caldi,
+  Yakutsk il più freddo, Bergen il più piovoso, Almería col più sole). `climate.py`, 12 test.
+  Foglio `CLIMATE` dell'xlsx UCDB; colonne con suffisso per epoca (`CUR_1970`…`CUR_2010` osservato,
+  `P45`/`P85` proiezioni RCP, non usate). Usiamo l'epoca osservata più recente:
+  `temp_mean_annual` = CL_B01_CUR_2010, `temp_seasonality` = CL_B04_CUR_2010 / 100 (°C),
+  `precip_annual` = CL_B12_CUR_2010, `precip_seasonality` = CL_B15_CUR_2010 × 100 (nel file è una
+  frazione, non %), `koppen_code` = CL_KOP_CUR_2025 (codici 1–30), `pv_potential` = CL_REN_PVO_2020
+  (0/vuoto = mancante).
+  Fonti originali (dal foglio Index): bioclimatiche = Wouters (2021), rianalisi, media del decennio
+  (per "2010" circa 2010–2018); Köppen = Beck et al. (2018), periodo 1980–2016 (ma le colonne SSP
+  esistono solo nella versione 2023: citazione JRC forse imprecisa); PV = Global Solar Atlas 2.0.
+  **L'UCDB non contiene UTCI / giorni di stress da caldo**: `heat_stress_days` resta `enabled: false`
+  finché non troviamo un'altra fonte (es. ERA5-HEAT, licenza da verificare). C'è solo HZ_CEV_HEW
+  (conteggio di eventi heatwave), che è un'altra cosa. Nel foglio CLIMATE ci sono anche il vento
+  (CL_REN_W01/W05, m/s), per ora non usato.
+  Escluse di proposito: B07 (escursione termica, valori 3–9 °C, incoerenti) e WDS.
+  Il sito GHSL è bloccato dalla rete delle sessioni cloud: i comandi sui dati veri si lanciano sul PC di Livia.
+  I dati sono a bassa risoluzione: città vicine possono avere valori identici.
+- Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
+  (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
+
+## Decisioni aperte
+- Tenere o no le 131 città russe (visti, sanzioni, pagamenti). Nota: la regione "Europe" dell'UCDB
+  include tutta la Russia, anche la Siberia e l'Estremo Oriente (Yakutsk, Chita, Blagoveshchensk...).
+- Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
+
+## Problemi noti
+- Città con nome in alfabeto non latino ricevono uno slug tipo `city-rus-7706`: `slugify` scarta
+  il cirillico. Serve una traslitterazione (o usare un alias latino).
+- In PowerShell `>` salva i file in UTF-16 e può fallire con caratteri strani: usare `--out <file>`
+  di `climate inspect`/`report`, che scrive in UTF-8.
+
+## Prossimi passi
+1. Trovare una fonte per i giorni di caldo (UTCI) con licenza compatibile.
+2. Temperature e piogge **mensili** (Open-Meteo o ERA5), dopo aver verificato la licenza.
+3. Lifestyle da OpenStreetMap (mare, verde, locali, trasporto pubblico); attenzione allo share-alike ODbL.
+4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
+5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
+6. Modello gerarchico costi/stipendi per i tier B e C, con validazione leave-one-out.
+7. Percorsi visto per le destinazioni principali.
+8. Quiz, recommender con Monte Carlo, share card.
