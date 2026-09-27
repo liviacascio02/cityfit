@@ -1,0 +1,106 @@
+# CityFit — contesto del progetto
+
+## Cos'è
+Piattaforma che aiuta persone di 18–35 anni a scegliere in quale città trasferirsi,
+confrontando il loro profilo (cittadinanza, professione, budget, preferenze) con dati
+sulle città. Nasce come progetto portfolio di Data Science, con l'obiettivo di poter
+diventare un prodotto reale.
+
+Autrice: Livia Cascio (GitHub `liviacascio02`, repo privato `cityfit`).
+Sistema: Windows, PowerShell, Python 3.13, ambiente virtuale `.venv`.
+L'utente sta imparando: spiega i passaggi in modo semplice e in italiano.
+
+## Principi di progetto (non negoziabili)
+1. **Ogni numero ha fonte, licenza, data e metodo.** Tutto passa dal registro
+   `config/sources.yaml` e dalla tabella `source_snapshots` (con hash del file).
+2. **Licenze:** una fonte con `commercial_use: unknown` o `false` non va in produzione.
+   Niente scraping di LinkedIn, Glassdoor, Indeed.
+3. **Copertura ampia ma onesta, a tre livelli:**
+   - Tier A (~40–60 città): dati economici ufficiali verificati, tasse esatte;
+   - Tier B (~300–600): statistiche regionali armonizzate (OCSE, Eurostat, BLS...);
+   - Tier C (migliaia): lifestyle globale; costi e stipendi *stimati* da un modello
+     gerarchico, sempre con intervallo.
+   I dati di lifestyle (clima, OSM, aria) sono globali per tutte le città.
+4. **Valori `modelled`/`estimated` devono avere `value_low`/`value_high`**: lo impone lo schema.
+5. **Scarti di dati sempre contati e stampati, mai silenziosi.** Controlli di plausibilità
+   che fermano la pipeline invece di caricare dati sbagliati.
+6. **Il database è un prodotto derivato:** si ricostruisce da zero dai file in `data/raw/`.
+7. **Meglio nessun dato che un dato fuorviante.**
+
+## Architettura
+- Pipeline batch in Python (pandas), niente real-time.
+- Database: DuckDB (`data/cityfit.duckdb`), formato "lungo" per le osservazioni.
+- Più avanti: frontend Next.js, scoring precalcolato; Streamlit solo come dashboard interna.
+- Visti: regole curate a mano per percorso e Paese di destinazione, mai ML.
+- Tasse: motore a regole con parametri per Paese/anno e test contro calcolatori ufficiali.
+
+### Recommender (quando lo costruiremo)
+1. Vincoli rigidi prima (dove si può lavorare legalmente, budget).
+2. Funzioni di utilità su scale assolute (non min-max sul dataset).
+3. Pesi ricavati da domande a coppie (trade-off), non da slider.
+4. Monte Carlo su pesi e intervalli dei dati → "Sydney è nella tua top 3 nell'82% degli scenari".
+   Evitare la precisione falsa tipo "Sydney 91%".
+
+## Struttura del repo
+```
+config/sources.yaml       registro fonti e licenze
+config/ucdb_columns.yaml  mappatura colonne UCDB (foglio GENERAL_CHARACTERISTICS)
+config/countries.yaml     nome paese UCDB -> ISO3 (il build si ferma se ne manca uno)
+db/schema.sql             tabelle: sources, source_snapshots, cities, variables, observations
+src/cityfit/ucdb.py       build della tabella cities
+src/cityfit/climate.py    carica 7 variabili climatiche in observations (NON ancora su GitHub)
+tests/                    pytest (test_ucdb.py, test_climate.py)
+data/raw/                 file scaricati (non versionati)
+data/processed/           output (non versionati)
+```
+
+## Comandi
+```powershell
+.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "src"
+pytest
+python -m cityfit.ucdb build data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx --gpkg data\raw\GHS_UCDB_REGION_EUROPE_R2024A.gpkg
+python -m cityfit.climate load data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx
+python -m cityfit.climate report
+```
+Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
+
+## Fonte principale: GHS Urban Centre Database R2024A (versione V1-2)
+- Commissione Europea, JRC. Licenza CC BY 4.0 (uso commerciale ok, citare la fonte).
+- Scaricato per ora solo la regione Europa (`GHS_UCDB_REGION_EUROPE_R2024A`).
+- L'`.xlsx` ha 17 fogli tematici; il `.gpkg` ha 16 layer, tra cui `UC_centroids`.
+- Stranezze già gestite:
+  - le coordinate non sono nell'Excel ma nel layer `UC_centroids` del `.gpkg`,
+    colonne `GC_UCC_LAT_2025`/`GC_UCC_LON_2025` in **metri Mollweide (ESRI:54009)**,
+    convertite in WGS84 → `coord_method = 'pop_weighted'`;
+  - accenti corrotti (mojibake) nella lista dei nomi, riparati da `fix_mojibake`;
+  - esclusi 3 centri con plausibilità JRC "Low".
+- Gli "urban centre" sono nuclei densi che fondono città contigue
+  (es. "Essen" = Ruhr, Milano include Monza). Per affitti e stipendi servirà un livello più fine
+  (aree funzionali/FUA).
+
+## Stato attuale
+- **Fase 0 completata:** 587 città europee (≥100.000 abitanti) con coordinate verificate,
+  commit su GitHub.
+- **Clima scritto** (`climate.py`, 6 test), da eseguire e committare sul PC locale.
+  Al 27/09/2026 `climate.py` e `test_climate.py` esistono solo sul PC di Livia, non nel repo.
+  Variabili: `climate.temp_mean_annual`, `temp_seasonality` (B04/100, in °C),
+  `precip_annual`, `precip_seasonality`, `koppen_code` (Beck et al. 2018, codici 1–30),
+  `pv_potential` (0 = mancante; proxy del sole), `heat_stress_days` (UTCI > 32 °C).
+  Escluse di proposito: B07 (escursione termica, valori incoerenti) e WDS
+  (misura il riscaldamento rispetto al 1961–1990, non il caldo).
+  I dati sono a bassa risoluzione: città vicine possono avere valori identici.
+
+## Decisioni aperte
+- Tenere o no le 131 città russe (visti, sanzioni, pagamenti).
+- Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
+
+## Prossimi passi
+1. Eseguire `climate load` + `report`, verificare, commit.
+2. Temperature e piogge **mensili** (Open-Meteo o ERA5), dopo aver verificato la licenza.
+3. Lifestyle da OpenStreetMap (mare, verde, locali, trasporto pubblico); attenzione allo share-alike ODbL.
+4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
+5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
+6. Modello gerarchico costi/stipendi per i tier B e C, con validazione leave-one-out.
+7. Percorsi visto per le destinazioni principali.
+8. Quiz, recommender con Monte Carlo, share card.
