@@ -62,8 +62,10 @@ config/countries.yaml     nome paese UCDB -> ISO3 (il build si ferma se ne manca
 db/schema.sql             tabelle: sources, source_snapshots, cities, variables, observations
 src/cityfit/ucdb.py       build della tabella cities
 src/cityfit/climate.py    carica 7 variabili climatiche in observations
-config/climate_columns.yaml  foglio/colonne/periodi del clima nell'UCDB (DA VERIFICARE sul file vero)
-tests/                    pytest (test_ucdb.py, test_climate.py)
+config/climate_columns.yaml  foglio/colonne/periodi del clima nell'UCDB
+src/cityfit/era5.py       temperatura e pioggia mensili da ERA5-Land -> observations
+config/era5.yaml          periodo 1991-2020, riquadri, distanza max dalla terra
+tests/                    pytest (test_ucdb.py, test_climate.py, test_era5.py)
 data/raw/                 file scaricati (non versionati)
 data/processed/           output (non versionati)
 ```
@@ -76,8 +78,12 @@ pytest
 python -m cityfit.ucdb build data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx --gpkg data\raw\GHS_UCDB_REGION_EUROPE_R2024A.gpkg
 python -m cityfit.climate load data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx
 python -m cityfit.climate report
+python -m cityfit.era5 download   # solo la prima volta (o per città nuove); riprende se interrotto
+python -m cityfit.era5 load
 ```
-Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
+Il `build` ricrea il database: dopo vanno sempre rilanciati `climate load` ed `era5 load`.
+Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | python -`
+(le virgolette con `\"` dentro `python -c "..."` non funzionano in PowerShell).
 
 ## Fonte principale: GHS Urban Centre Database R2024A (versione V1-2)
 - Commissione Europea, JRC. Licenza CC BY 4.0 (uso commerciale ok, citare la fonte).
@@ -115,6 +121,15 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
   Escluse di proposito: B07 (escursione termica, valori 3–9 °C, incoerenti) e WDS.
   Il sito GHSL è bloccato dalla rete delle sessioni cloud: i comandi sui dati veri si lanciano sul PC di Livia.
   I dati sono a bassa risoluzione: città vicine possono avere valori identici.
+- **Clima mensile ERA5-Land scritto, non ancora scaricato** (`era5.py`, 14 test su file finti).
+  24 variabili: `climate.temp_mean_m01..m12` (°C) e `climate.precip_m01..m12` (mm nel mese),
+  normale 1991–2020, `method = modelled` con intervallo = percentili 10–90 tra gli anni
+  (allargato quando la media esce dai percentili, contato). Gotcha: in ERA5-Land monthly la pioggia
+  è in **metri al giorno** (media del mese) → ×1000 × giorni del mese; temperatura in K.
+  ERA5-Land è vuoto sul mare: le città costiere usano la cella di terra più vicina (max 25 km),
+  altrimenti dato mancante contato. Download a riquadri di 5° (una richiesta ciascuno), resumable,
+  `manifest.json` con sha256. `load` confronta con il clima UCDB e si ferma se le unità sembrano
+  sbagliate. La media mensile mescola giorno e notte: le massime pomeridiane non ci sono.
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 

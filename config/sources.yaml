@@ -37,7 +37,7 @@ sources:
       Copernicus Climate Change Service (C3S) Climate Data Store (CDS).
       Contains modified Copernicus Climate Change Service information.
     update_frequency: monthly
-    status: planned
+    status: active
     notes: >-
       Licenza letta da Livia sulla pagina del dataset (Terms of use: "CC-BY licence", accettata il
       27/09/2026). Risoluzione 0,1° (~9 km), solo terraferma: per le città costiere servirà la cella
