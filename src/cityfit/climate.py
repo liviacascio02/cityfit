@@ -22,10 +22,15 @@ CLIMATE_HINTS = re.compile(r"CLIM|TEMP|PREC|RAIN|B0\d|B1\d|KOP|KOEP|PV|UTCI|HEAT
 
 
 # ---------------------------------------------------------------- configurazione
+def active_variables(cfg: dict) -> dict:
+    """Le variabili con `enabled: false` restano documentate nel config ma non si caricano."""
+    return {k: v for k, v in cfg["variables"].items() if v.get("enabled", True)}
+
+
 def check_config(cfg: dict) -> None:
     """Si ferma se nel file di configurazione è rimasto qualcosa da verificare."""
     todo = [k for k in ("sheet", "id_column", "method") if not cfg.get(k)]
-    for var_id, v in cfg["variables"].items():
+    for var_id, v in active_variables(cfg).items():
         todo += [f"{var_id}.{k}" for k in ("column", "reference_period", "range") if not v.get(k)]
     if todo:
         raise ValidationError(
@@ -42,18 +47,20 @@ def build_observations(df: pd.DataFrame, cfg: dict, city_ids: pd.Series,
     `city_ids` è la tabella cities già caricata: indice = ucdb_id, valori = city_id.
     Valori mancanti vengono scartati e contati; valori fuori range fermano tutto."""
     id_col = cfg["id_column"]
-    wanted = [id_col] + [v["column"] for v in cfg["variables"].values()]
+    variables = active_variables(cfg)
+    wanted = [id_col] + [v["column"] for v in variables.values()]
     absent = [c for c in wanted if c not in df.columns]
     if absent:
         raise ValidationError(f"Colonne assenti nel foglio '{cfg['sheet']}': {absent}")
 
     ids = pd.to_numeric(df[id_col], errors="coerce")
     known = ids.isin(city_ids.index)
-    report = {"rows_in_sheet": len(df), "rows_not_in_cities": int((~known).sum())}
+    report = {"rows_in_sheet": len(df), "rows_not_in_cities": int((~known).sum()),
+              "variabili disattivate": sorted(set(cfg["variables"]) - set(variables)) or "nessuna"}
     df, ids = df[known], ids[known].astype("int64")
 
     frames, problems = [], []
-    for var_id, v in cfg["variables"].items():
+    for var_id, v in variables.items():
         raw = pd.to_numeric(df[v["column"]], errors="coerce")
         missing = raw.isna() | raw.isin(v.get("missing_values") or [])
         report[f"{var_id}: mancanti"] = int(missing.sum())
@@ -121,7 +128,7 @@ def load(raw_path: Path, db_path: Path, cfg: dict) -> pd.DataFrame:
         var_ids = list(cfg["variables"])
         # Si può rilanciare quante volte si vuole: prima cancella i valori climatici già caricati.
         con.execute("DELETE FROM observations WHERE variable_id IN (SELECT UNNEST(?))", [var_ids])
-        for var_id, v in cfg["variables"].items():
+        for var_id, v in active_variables(cfg).items():
             con.execute("""INSERT INTO variables VALUES (?,?,?,?,?,?)
                            ON CONFLICT (variable_id) DO UPDATE SET label = excluded.label,
                                unit = excluded.unit, higher_is_better = excluded.higher_is_better,
@@ -168,15 +175,22 @@ def report(db_path: Path) -> str:
     return "\n".join(lines)
 
 
-def inspect(path: Path, sheet: str | None) -> str:
-    """Mostra i fogli con colonne che sembrano climatiche (o tutte le colonne di un foglio)."""
+def inspect(path: Path, sheet: str | None, all_columns: bool = False, rows: int | None = None) -> str:
+    """Mostra i fogli con colonne che sembrano climatiche.
+
+    Con `sheet` mostra tutte le colonne di quel foglio (con `rows`, le prime righe come tabella);
+    con `all_columns` tutte le colonne di tutti i fogli."""
+    if sheet and rows:
+        df = pd.read_excel(path, sheet_name=sheet, nrows=rows)
+        with pd.option_context("display.max_colwidth", 120, "display.width", 250):
+            return df.to_string(index=False)
     sheets = pd.read_excel(path, sheet_name=sheet if sheet else None, nrows=5)
     if sheet:
         sheets = {sheet: sheets}
     out = []
     for name, df in sheets.items():
-        cols = list(map(str, df.columns)) if sheet else [c for c in map(str, df.columns)
-                                                          if CLIMATE_HINTS.search(c)]
+        show_all = bool(sheet) or all_columns
+        cols = [c for c in map(str, df.columns) if show_all or CLIMATE_HINTS.search(c)]
         if not cols:
             continue
         out.append(f"== foglio {name}")
@@ -193,6 +207,8 @@ def main(argv: list[str] | None = None) -> int:
     pi = sub.add_parser("inspect")
     pi.add_argument("path", type=Path)
     pi.add_argument("--sheet", help="mostra tutte le colonne di questo foglio")
+    pi.add_argument("--all", action="store_true", help="mostra tutte le colonne di tutti i fogli")
+    pi.add_argument("--rows", type=int, help="con --sheet: stampa le prime N righe come tabella")
     pl = sub.add_parser("load")
     pl.add_argument("path", type=Path, help="lo stesso .xlsx UCDB usato per il build")
     pl.add_argument("--db", type=Path, default=DEFAULT_DB)
@@ -201,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     if args.cmd == "inspect":
-        print(inspect(args.path, args.sheet))
+        print(inspect(args.path, args.sheet, args.all, args.rows))
         return 0
     if args.cmd == "report":
         print(report(args.db))

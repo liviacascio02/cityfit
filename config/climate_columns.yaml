@@ -1,85 +1,86 @@
 # Variabili climatiche prese dal GHS-UCDB R2024A (stesso file .xlsx del build delle città).
 #
-# ATTENZIONE: i campi a `null` NON sono ancora verificati sul file vero.
-# Finché ne resta anche uno, `climate load` si ferma (meglio nessun dato che un dato sbagliato).
-# Per compilarli:
-#   python -m cityfit.climate inspect data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx
-# e copia qui il nome del foglio e delle colonne giuste (e il periodo indicato nella
-# documentazione UCDB).
+# Nomi di foglio e colonne verificati con `climate inspect` sul file
+# GHS_UCDB_REGION_EUROPE_R2024A.xlsx il 27/09/2026. Le colonne hanno un suffisso per epoca:
+# CUR_1970 ... CUR_2010 = clima osservato; P45/P85 = proiezioni RCP 4.5 / 8.5 (non usate).
+# Usiamo l'epoca osservata più recente. `reference_period` è l'etichetta dell'epoca UCDB:
+# gli anni esatti che copre sono ancora DA VERIFICARE nel foglio Index / documentazione UCDB.
+# Una variabile con `enabled: false` resta qui documentata ma non viene caricata.
 
-sheet: null                 # foglio del clima, es. quello con le colonne bioclimatiche
+sheet: CLIMATE
 id_column: ID_UC_G0         # stesso id usato in ucdb_columns.yaml
 method: harmonised          # dati da griglie globali aggregate dal JRC con lo stesso metodo ovunque
 
 variables:
   climate.temp_mean_annual:
-    column: null            # variabile bioclimatica B01
+    column: CL_B01_CUR_2010
     label: Temperatura media annua
     unit: "°C"
     scale: 1
-    reference_period: null
+    reference_period: "2010"
     range: [-30, 35]
     missing_values: []
     higher_is_better: null  # dipende dall'utente
     description: Media annua della temperatura dell'aria.
 
   climate.temp_seasonality:
-    column: null            # variabile bioclimatica B04
+    column: CL_B04_CUR_2010
     label: Stagionalità della temperatura
     unit: "°C"
     scale: 0.01             # B04 è la deviazione standard mensile x100: dividiamo per 100
-    reference_period: null
+    reference_period: "2010"
     range: [0, 25]
     missing_values: []
     higher_is_better: null
     description: Deviazione standard delle temperature medie mensili (quanto cambiano estate e inverno).
 
   climate.precip_annual:
-    column: null            # variabile bioclimatica B12
+    column: CL_B12_CUR_2010
     label: Precipitazioni annue
     unit: mm
     scale: 1
-    reference_period: null
+    reference_period: "2010"
     range: [0, 5000]
     missing_values: []
     higher_is_better: null
     description: Pioggia (e neve equivalente) totale in un anno.
 
   climate.precip_seasonality:
-    column: null            # variabile bioclimatica B15
+    column: CL_B15_CUR_2010
     label: Stagionalità delle precipitazioni
     unit: "%"
-    scale: 1
-    reference_period: null
+    scale: 100              # nel file è una frazione (1.0 = 100%): la portiamo in percentuale
+    reference_period: "2010"
     range: [0, 250]
     missing_values: []
     higher_is_better: null
     description: Coefficiente di variazione delle piogge mensili (alto = piogge concentrate in pochi mesi).
 
   climate.koppen_code:
-    column: null
+    column: CL_KOP_CUR_2025
     label: Classe climatica di Köppen-Geiger
     unit: code
     scale: 1
-    reference_period: null
-    range: [1, 30]          # codici di Beck et al. (2018)
+    reference_period: "2025"
+    range: [1, 30]          # codici Beck et al.: le colonne con scenari SSP fanno pensare alla versione 2023
     integer: true
     missing_values: [0]
     higher_is_better: null
-    description: Codice 1-30 della classificazione Köppen-Geiger (Beck et al. 2018). È una categoria, non una misura.
+    description: Codice 1-30 della classificazione Köppen-Geiger (Beck et al.). È una categoria, non una misura.
 
   climate.pv_potential:
-    column: null
+    column: CL_REN_PVO_2020
     label: Potenziale fotovoltaico
     unit: kWh/kWp/day
     scale: 1
-    reference_period: null
+    reference_period: "2020"
     range: [1, 8]
     missing_values: [0]     # nel file 0 significa "dato mancante"
     higher_is_better: true
     description: Energia prodotta da un pannello solare; usato come indicatore di quanto sole c'è.
 
   climate.heat_stress_days:
+    enabled: false          # nessuna colonna UTCI nel foglio CLIMATE: cercarla con `inspect --all`
     column: null
     label: Giorni di forte stress da caldo
     unit: days/year

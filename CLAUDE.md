@@ -83,24 +83,30 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 ## Stato attuale
 - **Fase 0 completata:** 587 città europee (≥100.000 abitanti) con coordinate verificate,
   commit su GitHub.
-- **Clima scritto ma non ancora eseguito sui dati veri** (`climate.py`, 9 test su dati sintetici).
-  Variabili: `climate.temp_mean_annual`, `temp_seasonality` (B04/100, in °C),
-  `precip_annual`, `precip_seasonality`, `koppen_code` (Beck et al. 2018, codici 1–30),
-  `pv_potential` (0 = mancante; proxy del sole), `heat_stress_days` (UTCI > 32 °C).
-  Escluse di proposito: B07 (escursione termica, valori incoerenti) e WDS
+- **Clima scritto, colonne verificate, non ancora caricato sui dati veri** (`climate.py`, 10 test).
+  Foglio `CLIMATE` dell'xlsx UCDB; colonne con suffisso per epoca (`CUR_1970`…`CUR_2010` osservato,
+  `P45`/`P85` proiezioni RCP, non usate). Usiamo l'epoca osservata più recente:
+  `temp_mean_annual` = CL_B01_CUR_2010, `temp_seasonality` = CL_B04_CUR_2010 / 100 (°C),
+  `precip_annual` = CL_B12_CUR_2010, `precip_seasonality` = CL_B15_CUR_2010 × 100 (nel file è una
+  frazione, non %), `koppen_code` = CL_KOP_CUR_2025 (codici 1–30; le colonne con scenari SSP fanno
+  pensare a Beck et al. 2023, non 2018), `pv_potential` = CL_REN_PVO_2020 (0/vuoto = mancante).
+  `heat_stress_days` (UTCI > 32 °C) è `enabled: false`: nessuna colonna UTCI nel foglio CLIMATE,
+  va cercata con `climate inspect --all`.
+  Escluse di proposito: B07 (escursione termica, valori 3–9 °C, incoerenti) e WDS
   (misura il riscaldamento rispetto al 1961–1990, non il caldo).
-  I nomi di foglio/colonne e i periodi di riferimento in `config/climate_columns.yaml` sono `null`:
-  vanno letti dal file vero con `python -m cityfit.climate inspect` (il sito GHSL è bloccato
-  dalla rete delle sessioni cloud, quindi va fatto sul PC di Livia). Finché restano `null`,
-  `climate load` si ferma. Anche i range di plausibilità sono da ricontrollare sui dati veri.
+  `reference_period` è l'etichetta dell'epoca UCDB ("2010"): anni esatti da verificare nel foglio Index
+  (`climate inspect --sheet Index --rows 100`). Range di plausibilità da ricontrollare dopo il primo load.
+  Il sito GHSL è bloccato dalla rete delle sessioni cloud: i comandi sui dati veri si lanciano sul PC di Livia.
   I dati sono a bassa risoluzione: città vicine possono avere valori identici.
+- Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
+  (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
 ## Decisioni aperte
 - Tenere o no le 131 città russe (visti, sanzioni, pagamenti).
 - Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
 ## Prossimi passi
-1. `climate inspect` sul file vero, compilare `config/climate_columns.yaml`, poi `climate load` + `report`, verificare, commit.
+1. `climate load` + `report` sui dati veri, verificare; trovare la colonna UTCI; anni esatti delle epoche.
 2. Temperature e piogge **mensili** (Open-Meteo o ERA5), dopo aver verificato la licenza.
 3. Lifestyle da OpenStreetMap (mare, verde, locali, trasporto pubblico); attenzione allo share-alike ODbL.
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.

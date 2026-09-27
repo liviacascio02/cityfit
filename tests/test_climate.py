@@ -132,3 +132,15 @@ def test_load_refuses_file_different_from_build(tmp_path):
     sheet().assign(T=14.0).to_excel(other, sheet_name="CLIMATE", index=False)
     with pytest.raises(ValidationError, match="non corrisponde"):
         load(other, db, CFG)
+
+
+def test_disabled_variable_is_skipped():
+    cfg = copy.deepcopy(CFG)
+    cfg["variables"]["climate.heat_stress_days"] = {
+        "enabled": False, "column": None, "label": "Caldo", "unit": "days/year",
+        "reference_period": None, "range": [0, 366],
+    }
+    check_config(cfg)  # la colonna mancante non conta: la variabile è disattivata
+    obs = build_observations(sheet(), cfg, CITY_IDS, "snap@1")
+    assert "climate.heat_stress_days" not in set(obs["variable_id"])
+    assert obs.attrs["report"]["variabili disattivate"] == ["climate.heat_stress_days"]
