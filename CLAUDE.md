@@ -137,7 +137,10 @@ Il `build` ricrea il database: dopo va sempre rilanciato `climate load`.
 
 ## Prossimi passi
 1. Trovare una fonte per i giorni di caldo (UTCI) con licenza compatibile.
-2. Temperature e piogge **mensili** (Open-Meteo o ERA5), dopo aver verificato la licenza.
+2. Temperature e piogge **mensili** da ERA5-Land monthly (`era5_land_monthly` in sources.yaml,
+   CC BY 4.0, uso commerciale ok). Open-Meteo scartato: la versione gratuita non permette uso
+   commerciale. Account CDS di Livia creato e licenza accettata il 27/09/2026; chiave in
+   `C:\Users\livia\.cdsapirc`. Il CDS va chiamato dal PC di Livia (rete cloud probabilmente bloccata).
 3. Lifestyle da OpenStreetMap (mare, verde, locali, trasporto pubblico); attenzione allo share-alike ODbL.
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
 5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
