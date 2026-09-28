@@ -24,7 +24,21 @@ sources:
     attribution: "© OpenStreetMap contributors"
     update_frequency: continuous
     status: planned
-    notes: Share-alike sui database derivati. Decidere come isolare le tabelle derivate da OSM.
+    notes: >-
+      Share-alike (ODbL) sui database derivati: accettato da Livia il 28/09/2026. Ogni valore
+      derivato da OSM ha source_id openstreetmap, così la tabella derivata si può estrarre e
+      pubblicare con licenza ODbL; il resto di CityFit non è soggetto allo share-alike.
+
+  - source_id: natural_earth
+    name: Natural Earth (coastline 1:10m)
+    publisher: Natural Earth (naturalearthdata.com)
+    url: https://www.naturalearthdata.com/about/terms-of-use/
+    license: Public domain
+    commercial_use: true
+    attribution: "Made with Natural Earth."
+    update_frequency: irregular
+    status: planned
+    notes: Linea di costa per la distanza dal mare. Pubblico dominio, niente share-alike.
 
   - source_id: era5_land_monthly
     name: ERA5-Land monthly averaged data from 1950 to present

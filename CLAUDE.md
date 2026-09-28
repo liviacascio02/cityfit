@@ -145,6 +145,11 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   UE serviranno avvisi pratici (sanzioni, carte di pagamento, voli). La regione "Europe" dell'UCDB
   include tutta la Russia, anche Siberia ed Estremo Oriente (Yakutsk, Chita, Blagoveshchensk...).
 
+- **OpenStreetMap e share-alike (28/09/2026):** Livia accetta la ODbL. I valori derivati da OSM
+  restano identificabili (`source_id = openstreetmap`) e la loro tabella si potrà pubblicare con
+  licenza ODbL; il resto di CityFit (modelli, recommender, visti, altre fonti) non è toccato.
+  La distanza dal mare viene da Natural Earth (pubblico dominio), non da OSM.
+
 ## Decisioni aperte
 - Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
