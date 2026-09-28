@@ -32,9 +32,11 @@ def check_config(cfg: dict) -> None:
     todo = [k for k in ("sheet", "id_column", "method") if not cfg.get(k)]
     for var_id, v in active_variables(cfg).items():
         todo += [f"{var_id}.{k}" for k in ("column", "reference_period", "range") if not v.get(k)]
+        if "sheet" in v and not v["sheet"]:
+            todo.append(f"{var_id}.sheet")
     if todo:
         raise ValidationError(
-            "config/climate_columns.yaml non è completo, mancano: " + ", ".join(todo)
+            f"{cfg.get('_file', 'la configurazione')} non è completa, mancano: " + ", ".join(todo)
             + "\nLancia `python -m cityfit.climate inspect <file.xlsx>` per trovare i nomi giusti."
         )
 
@@ -110,13 +112,28 @@ def ucdb_snapshot(con, raw_path: Path) -> str:
     return row[0]
 
 
+def read_sheets(raw_path: Path, cfg: dict) -> pd.DataFrame:
+    """Legge il foglio di default e quelli indicati dalle singole variabili (`sheet:`), uniti per id."""
+    id_col = cfg["id_column"]
+    sheets = [cfg["sheet"]] + sorted({v["sheet"] for v in active_variables(cfg).values()
+                                      if v.get("sheet") and v["sheet"] != cfg["sheet"]})
+    df = read_table(raw_path, sheets[0])
+    for name in sheets[1:]:
+        other = read_table(raw_path, name)
+        if other[id_col].duplicated().any():
+            raise ValidationError(f"Id duplicati nel foglio {name}")
+        df = df.merge(other.drop(columns=[c for c in other.columns if c in df.columns and c != id_col]),
+                      on=id_col, how="left")
+    return df
+
+
 def load(raw_path: Path, db_path: Path, cfg: dict) -> pd.DataFrame:
     import duckdb
 
     check_config(cfg)
     if not db_path.exists():
         raise ValidationError(f"{db_path} non esiste: lancia prima `python -m cityfit.ucdb build`.")
-    df = read_table(raw_path, cfg["sheet"])
+    df = read_sheets(raw_path, cfg)
 
     con = duckdb.connect(str(db_path))
     try:
@@ -133,7 +150,7 @@ def load(raw_path: Path, db_path: Path, cfg: dict) -> pd.DataFrame:
                            ON CONFLICT (variable_id) DO UPDATE SET label = excluded.label,
                                unit = excluded.unit, higher_is_better = excluded.higher_is_better,
                                description = excluded.description""",
-                        [var_id, "climate", v["label"], v["unit"], v.get("higher_is_better"),
+                        [var_id, cfg.get("domain", "climate"), v["label"], v["unit"], v.get("higher_is_better"),
                          v.get("description")])
         con.register("new_obs", obs)
         con.execute("INSERT INTO observations BY NAME SELECT * FROM new_obs")
@@ -213,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
     pl = sub.add_parser("load")
     pl.add_argument("path", type=Path, help="lo stesso .xlsx UCDB usato per il build")
     pl.add_argument("--db", type=Path, default=DEFAULT_DB)
+    pl.add_argument("--config", default="climate_columns.yaml",
+                    help="file in config/ con fogli e colonne (es. environment_columns.yaml)")
     pr = sub.add_parser("report")
     pr.add_argument("--db", type=Path, default=DEFAULT_DB)
     for sp in (pi, pr):
@@ -233,7 +252,8 @@ def main(argv: list[str] | None = None) -> int:
             print(text)
         return 0
 
-    cfg = yaml.safe_load((CONFIG / "climate_columns.yaml").read_text(encoding="utf-8"))
+    cfg = yaml.safe_load((CONFIG / args.config).read_text(encoding="utf-8"))
+    cfg["_file"] = f"config/{args.config}"
     try:
         obs = load(args.path, args.db, cfg)
     except ValidationError as e:

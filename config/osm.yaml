@@ -1,0 +1,69 @@
+# Stile di vita e trasporti da OpenStreetMap (licenza ODbL, share-alike accettato: vedi CLAUDE.md).
+#
+# Per ogni città si contano gli oggetti OSM dentro un cerchio centrato sul centroide (pesato per
+# popolazione) con la stessa superficie del centro urbano UCDB: così i valori "per abitante" usano
+# la stessa area della popolazione. Limite noto: nelle città sul mare o molto allungate il cerchio
+# copre anche zone vuote, e i conteggi escono un po' più bassi.
+
+servers:                       # si prova il primo; se non risponde, il secondo
+  - https://overpass-api.de/api/interpreter
+  - https://overpass.kumi.systems/api/interpreter
+pause_seconds: 2               # tra una città e l'altra, per rispettare le regole d'uso di Overpass
+timeout_seconds: 300
+min_radius_km: 1
+
+# Categorie: filtro Overpass (senza l'area, aggiunta dal programma) e come trasformare il conteggio.
+categories:
+  restaurants:
+    filter: 'nwr["amenity"~"^(restaurant|fast_food|food_court)$"]'
+    variable_id: lifestyle.restaurants_per_10k
+    per: population_10k
+    label: Ristoranti ogni 10.000 abitanti
+    unit: per 10k abitanti
+    range: [0, 300]
+  bars:
+    filter: 'nwr["amenity"~"^(bar|pub|biergarten|nightclub)$"]'
+    variable_id: lifestyle.bars_per_10k
+    per: population_10k
+    label: Bar, pub e locali notturni ogni 10.000 abitanti
+    unit: per 10k abitanti
+    range: [0, 200]
+  cafes:
+    filter: 'nwr["amenity"="cafe"]'
+    variable_id: lifestyle.cafes_per_10k
+    per: population_10k
+    label: Caffè ogni 10.000 abitanti
+    unit: per 10k abitanti
+    range: [0, 200]
+  metro_stations:
+    filter: 'node["station"="subway"]'
+    variable_id: mobility.metro_stations
+    per: none
+    label: Stazioni della metropolitana
+    unit: stazioni
+    range: [0, 1000]
+  tram_stops:
+    filter: 'node["railway"="tram_stop"]'
+    variable_id: mobility.tram_stops
+    per: none
+    label: Fermate del tram
+    unit: fermate
+    range: [0, 5000]
+  rail_stations:
+    filter: 'node["railway"~"^(station|halt)$"]["station"!~"^(subway|light_rail|monorail)$"]'
+    variable_id: mobility.rail_stations
+    per: none
+    label: Stazioni ferroviarie
+    unit: stazioni
+    range: [0, 1000]
+  bus_stops:
+    filter: 'node["highway"="bus_stop"]'
+    variable_id: mobility.bus_stops_per_km2
+    per: area_km2
+    label: Fermate del bus per km²
+    unit: per km²
+    range: [0, 100]
+
+# Segnala (non ferma) le città con molti meno locali della mediana del loro Paese:
+# spesso vuol dire che la zona è poco mappata su OSM, non che mancano i locali.
+incomplete_mapping_ratio: 0.25

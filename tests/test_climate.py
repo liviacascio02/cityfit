@@ -165,3 +165,42 @@ def test_inspect_out_writes_utf8_file(tmp_path):
     out = tmp_path / "colonne.txt"
     assert main(["inspect", str(xlsx), "--all", "--out", str(out)]) == 0
     assert "M\x81nchen" in out.read_text(encoding="utf-8")
+
+
+def test_variables_from_several_sheets_are_merged_by_id(tmp_path):
+    from cityfit.climate import read_sheets
+
+    xlsx = tmp_path / "multi.xlsx"
+    with pd.ExcelWriter(xlsx) as w:
+        pd.DataFrame({"ID": [1, 2, 3], "GRN": [30.0, 40.0, 50.0]}).to_excel(w, sheet_name="GREEN", index=False)
+        pd.DataFrame({"ID": [3, 1, 2], "PM": [9.0, 20.0, 12.0]}).to_excel(w, sheet_name="EMIS", index=False)
+    cfg = {"sheet": "GREEN", "id_column": "ID", "method": "harmonised", "domain": "environment",
+           "variables": {
+               "environment.green": {"column": "GRN", "label": "g", "unit": "%", "reference_period": "2020",
+                                     "range": [0, 100]},
+               "environment.pm25": {"sheet": "EMIS", "column": "PM", "label": "p", "unit": "µg/m³",
+                                    "reference_period": "2020", "range": [0, 150]},
+           }}
+    df = read_sheets(xlsx, cfg).set_index("ID")
+    assert df.loc[1, "PM"] == 20.0 and df.loc[3, "GRN"] == 50.0
+    obs = build_observations(df.reset_index(), cfg, CITY_IDS, "snap@1").set_index(["city_id", "variable_id"])
+    assert obs.loc[("milan-ita", "environment.pm25"), "value"] == 20.0
+
+
+def test_variable_sheet_left_null_stops_pipeline():
+    cfg = copy.deepcopy(CFG)
+    cfg["variables"]["climate.pv_potential"]["sheet"] = None
+    with pytest.raises(ValidationError, match="pv_potential.sheet"):
+        check_config(cfg)
+
+
+def test_environment_config_is_well_formed_and_still_unverified():
+    import yaml
+
+    from cityfit.ucdb import CONFIG
+
+    cfg = yaml.safe_load((CONFIG / "environment_columns.yaml").read_text(encoding="utf-8"))
+    assert cfg["domain"] == "environment"
+    assert all(v["unit"] and v["range"][0] < v["range"][1] for v in cfg["variables"].values())
+    with pytest.raises(ValidationError, match="sheet"):
+        check_config(cfg)  # finché i nomi non sono verificati sul file vero, load si ferma
