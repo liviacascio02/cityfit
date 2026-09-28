@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from cityfit.ucdb import CONFIG, ROOT, ValidationError, sha256
+from cityfit.ucdb import CONFIG, ROOT, ValidationError, sha256, sync_sources
 
 DEFAULT_DB = ROOT / "data" / "cityfit.duckdb"
 RAW_DIR = ROOT / "data" / "raw" / "era5_land"
@@ -287,6 +287,7 @@ def load(db_path: Path, raw_dir: Path, cfg: dict) -> pd.DataFrame:
 
         var_ids = [variable_id(v, m) for v in cfg["variables"] for m in range(1, 13)]
         con.execute("BEGIN")
+        sync_sources(con)  # la fonte può essere stata aggiunta al registro dopo il build
         con.execute("DELETE FROM observations WHERE variable_id IN (SELECT UNNEST(?))", [var_ids])
         # Gli snapshot di download precedenti restano come storico; questo si aggiorna se esiste già.
         con.execute("""INSERT INTO source_snapshots VALUES (?,?,?,?,?,?)

@@ -188,3 +188,16 @@ def test_cross_check_with_ucdb_catches_unit_errors(tmp_path):
     download(c, CFG, raw, FakeClient())
     with pytest.raises(ValidationError, match="unità"):
         load(db, raw, CFG)
+
+
+def test_load_works_on_database_built_before_source_was_registered(tmp_path):
+    db, c = _database(tmp_path, [("milan-ita", 45.46, 9.19)])
+    con = duckdb.connect(str(db))
+    con.execute("DELETE FROM sources WHERE source_id = 'era5_land_monthly'")  # come un build vecchio
+    con.close()
+    raw = tmp_path / "era5"
+    download(c, CFG, raw, FakeClient())
+    load(db, raw, CFG)
+    con = duckdb.connect(str(db))
+    assert con.execute("SELECT license FROM sources WHERE source_id = 'era5_land_monthly'").fetchone()[0] == "CC BY 4.0"
+    con.close()
