@@ -65,7 +65,11 @@ src/cityfit/climate.py    carica 7 variabili climatiche in observations
 config/climate_columns.yaml  foglio/colonne/periodi del clima nell'UCDB
 src/cityfit/era5.py       temperatura e pioggia mensili da ERA5-Land -> observations
 config/era5.yaml          periodo 1991-2020, riquadri, distanza max dalla terra
-tests/                    pytest (test_ucdb.py, test_climate.py, test_era5.py)
+src/cityfit/coast.py      distanza dal mare da Natural Earth (pubblico dominio)
+src/cityfit/osm.py        locali e trasporti da OSM via Overpass (una richiesta `out count` per città)
+config/osm.yaml           categorie OSM, server Overpass, range di plausibilità
+config/environment_columns.yaml  verde e PM2.5 dall'UCDB, caricati con `climate load --config`
+tests/                    pytest (ucdb, climate, era5, coast, osm)
 data/raw/                 file scaricati (non versionati)
 data/processed/           output (non versionati)
 ```
@@ -80,8 +84,12 @@ python -m cityfit.climate load data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx
 python -m cityfit.climate report
 python -m cityfit.era5 download   # solo la prima volta (o per città nuove); riprende se interrotto
 python -m cityfit.era5 load
+python -m cityfit.coast download ; python -m cityfit.coast load
+python -m cityfit.osm download    # ~1-3 ore per 587 città; riprende se interrotto
+python -m cityfit.osm load
+python -m cityfit.climate load <xlsx> --config environment_columns.yaml
 ```
-Il `build` ricrea il database: dopo vanno sempre rilanciati `climate load` ed `era5 load`.
+Il `build` ricrea il database: dopo vanno sempre rilanciati tutti i `load` (i download no).
 Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | python -`
 (le virgolette con `\"` dentro `python -c "..."` non funzionano in PowerShell).
 
@@ -136,6 +144,20 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   altrimenti dato mancante contato. Download a riquadri di 5° (una richiesta ciascuno), resumable,
   `manifest.json` con sha256. `load` confronta con il clima UCDB e si ferma se le unità sembrano
   sbagliate. La media mensile mescola giorno e notte: le massime pomeridiane non ci sono.
+- **Stile di vita scritto, non ancora eseguito sui dati veri** (28/09/2026):
+  - `coast.py`: distanza dal centroide alla costa marina (Natural Earth 1:10m, versione 5.0.0),
+    `environment.coast_distance_km`. Provato qui sul file vero con coordinate note: Milano 118 km,
+    Madrid 305, Ginevra 278 (i laghi non contano), Mosca 637, Genova 0,1. Limiti: il Caspio conta come
+    mare (Astrachan 54 km) e gli estuari come costa (Londra 36 km: foce del Tamigi).
+  - `osm.py`: per città, cerchio con la stessa area del centro urbano UCDB attorno al centroide;
+    ristoranti/bar/caffè per 10k abitanti, stazioni metro, fermate tram, stazioni treno, fermate bus
+    per km². `method = harmonised`. Città con ristoranti < 25% della mediana nazionale segnalate
+    come "possibile mappatura incompleta" (non scartate). Overpass è raggiungibile solo dal PC di
+    Livia (dalla sessione cloud la connessione viene chiusa anche con il dominio consentito).
+  - Verde e aria dall'UCDB invece che da OSM (CC BY, stesso confine, niente share-alike):
+    GR_SHB_GRN, GR_SHB_HGR, SD_POP_HGR (SDG 11.7.1), EM_PM2_CON (Shen et al. 2024: licenza
+    originale da verificare). Nomi dei fogli e suffissi d'epoca ancora `null` in
+    `environment_columns.yaml`. Esclusa internet (Ookla: CC BY-NC-SA, niente uso commerciale).
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
@@ -167,7 +189,7 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
    Open-Meteo scartato: la versione gratuita non permette uso commerciale. Account CDS di Livia,
    chiave in `C:\Users\livia\.cdsapirc` (rigenerata il 27/09 dopo essere finita in chat).
    Possibile seguito: massime/minime mensili (servono i dati giornalieri, non i monthly means).
-3. Lifestyle da OpenStreetMap (mare, verde, locali, trasporto pubblico); attenzione allo share-alike ODbL.
+3. Lifestyle: eseguire coast/osm sul PC di Livia, verificare `environment_columns.yaml` sul file vero.
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
 5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
 6. Modello gerarchico costi/stipendi per i tier B e C, con validazione leave-one-out.

@@ -8,5 +8,7 @@ pytest>=8
 cdsapi>=0.7
 xarray>=2024.1
 netCDF4>=1.7
+# OpenStreetMap (Overpass API):
+requests>=2.31
 # solo se usi il GeoPackage (coordinate dai poligoni):
 geopandas>=0.14

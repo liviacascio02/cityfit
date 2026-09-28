@@ -15,6 +15,10 @@ src/cityfit/climate.py    variabili climatiche UCDB -> observations
 config/climate_columns.yaml  foglio e colonne del clima UCDB
 src/cityfit/era5.py       temperatura e pioggia mese per mese (ERA5-Land, 1991-2020)
 config/era5.yaml          periodo, riquadri e controlli per ERA5-Land
+src/cityfit/coast.py      distanza dal mare (Natural Earth, pubblico dominio)
+src/cityfit/osm.py        locali e trasporti da OpenStreetMap (Overpass, ODbL)
+config/osm.yaml           categorie OSM, server, controlli
+config/environment_columns.yaml  verde e PM2.5 dall'UCDB (da verificare sul file vero)
 tests/                    test su dati sintetici
 data/raw/                 file scaricati (non versionati)
 data/processed/           output (non versionati)
@@ -57,6 +61,16 @@ python -m cityfit.era5 download   # lungo: si può interrompere e rilanciare, ri
 python -m cityfit.era5 load
 ```
 I file vanno in `data/raw/era5_land/` con un `manifest.json` (sha256 di ogni file).
+
+## Stile di vita
+```powershell
+python -m cityfit.coast download ; python -m cityfit.coast load      # distanza dal mare
+python -m cityfit.osm download                                       # lungo, riprende se interrotto
+python -m cityfit.osm load                                           # locali e trasporti
+python -m cityfit.climate load data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx --config environment_columns.yaml
+```
+Dati OSM © OpenStreetMap contributors (ODbL): i valori derivati hanno `source_id = openstreetmap`
+e la loro tabella va resa disponibile con la stessa licenza se usata pubblicamente.
 
 ## Regole del progetto
 - Nessuna fonte con `commercial_use: unknown` finisce in produzione.

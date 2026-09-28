@@ -1,0 +1,65 @@
+# Verde e qualità dell'aria dal GHS-UCDB R2024A (stesso .xlsx del build), caricati con:
+#   python -m cityfit.climate load <file.xlsx> --config environment_columns.yaml
+#
+# Indicatori scelti dal foglio Index (letto il 28/09/2026). I campi a `null` (nomi dei fogli,
+# suffisso d'epoca delle colonne, periodo) vanno ancora VERIFICATI con
+#   python -m cityfit.climate inspect <file.xlsx> --all --out data\processed\tutte_colonne.txt
+# Finché ne resta uno, `load` si ferma.
+#
+# Licenze delle fonti originali (l'UCDB le ridistribuisce in CC BY 4.0):
+#   verde: Landsat (pubblico dominio) + GHS-BUILT-S (JRC, CC BY 4.0);
+#   PM2.5: Shen, S. Li et al. (2024), modellato: DA VERIFICARE prima della produzione.
+# Esclusa di proposito: velocità di internet (SC_CON_*): viene da Speedtest by Ookla, i cui
+# open data sono CC BY-NC-SA (niente uso commerciale).
+
+domain: environment
+sheet: null                 # foglio del verde (GR_*); le altre variabili indicano il proprio
+id_column: ID_UC_G0
+method: harmonised
+
+variables:
+  environment.green_share_builtup:
+    column: null            # GR_SHB_GRN_<anno>
+    label: Verde nelle zone costruite
+    unit: "%"
+    scale: 1                # controllare: se nel file è una frazione (0-1) serve 100
+    reference_period: null
+    range: [0, 100]
+    missing_values: []
+    higher_is_better: true
+    description: Quota dell'area costruita coperta da vegetazione (da immagini satellitari Landsat). Fonte GHS-UCDB.
+
+  environment.high_green_share_builtup:
+    column: null            # GR_SHB_HGR_<anno>
+    label: Verde "alto" nelle zone costruite
+    unit: "%"
+    scale: 1
+    reference_period: null
+    range: [0, 100]
+    missing_values: []
+    higher_is_better: true
+    description: Quota dell'area costruita con vegetazione densa (alberi, parchi). Fonte GHS-UCDB.
+
+  environment.pop_near_high_green:
+    sheet: null             # foglio SDG
+    column: null            # SD_POP_HGR_<anno>
+    label: Abitanti vicino al verde
+    unit: "%"
+    scale: 1
+    reference_period: null
+    range: [0, 100]
+    missing_values: []
+    higher_is_better: true
+    description: Quota di popolazione che vive in zone ad alto verde (indicatore ONU SDG 11.7.1, versione approssimata del JRC). Fonte GHS-UCDB.
+
+  environment.pm25_concentration:
+    sheet: null             # foglio delle emissioni
+    column: null            # EM_PM2_CON_<anno>
+    label: Inquinamento da polveri sottili (PM2.5)
+    unit: "µg/m³"
+    scale: 1
+    reference_period: null
+    range: [0, 150]
+    missing_values: []
+    higher_is_better: false
+    description: Concentrazione media di PM2.5 pesata per popolazione (Shen et al. 2024, modellata). Linea guida OMS 2021 = 5 µg/m³. Fonte GHS-UCDB.
