@@ -253,6 +253,27 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def sync_sources(con, sources: list[dict] | None = None) -> None:
+    """Copia il registro config/sources.yaml nella tabella sources (aggiunge o aggiorna le voci).
+
+    Lo chiamano il build e ogni loader: così una fonte aggiunta al registro dopo il build
+    è comunque nel database quando serve."""
+    if sources is None:
+        sources = yaml.safe_load((CONFIG / "sources.yaml").read_text(encoding="utf-8"))["sources"]
+    for s in sources:
+        con.execute(
+            """INSERT INTO sources VALUES (?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT (source_id) DO UPDATE SET name = excluded.name,
+                   publisher = excluded.publisher, url = excluded.url, license = excluded.license,
+                   commercial_use = excluded.commercial_use, attribution = excluded.attribution,
+                   update_frequency = excluded.update_frequency, status = excluded.status,
+                   notes = excluded.notes""",
+            [s["source_id"], s["name"], s.get("publisher"), s.get("url"), s["license"],
+             str(s["commercial_use"]).lower(), s.get("attribution"),
+             str(s.get("update_frequency")), s.get("status"), s.get("notes")],
+        )
+
+
 def load_into_duckdb(cities: pd.DataFrame, raw_path: Path, db_path: Path) -> str:
     import duckdb
 
@@ -264,13 +285,7 @@ def load_into_duckdb(cities: pd.DataFrame, raw_path: Path, db_path: Path) -> str
         db_path.unlink()
     con = duckdb.connect(str(db_path))
     con.execute((ROOT / "db" / "schema.sql").read_text(encoding="utf-8"))
-    for s in sources:
-        con.execute(
-            "INSERT INTO sources VALUES (?,?,?,?,?,?,?,?,?,?)",
-            [s["source_id"], s["name"], s.get("publisher"), s.get("url"), s["license"],
-             str(s["commercial_use"]).lower(), s.get("attribution"),
-             str(s.get("update_frequency")), s.get("status"), s.get("notes")],
-        )
+    sync_sources(con, sources)
 
     now = datetime.now(timezone.utc)
     snapshot_id = f"{SOURCE_ID}@{now:%Y-%m-%d}"
