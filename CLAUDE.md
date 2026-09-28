@@ -121,7 +121,13 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   Escluse di proposito: B07 (escursione termica, valori 3–9 °C, incoerenti) e WDS.
   Il sito GHSL è bloccato dalla rete delle sessioni cloud: i comandi sui dati veri si lanciano sul PC di Livia.
   I dati sono a bassa risoluzione: città vicine possono avere valori identici.
-- **Clima mensile ERA5-Land scritto, non ancora scaricato** (`era5.py`, 14 test su file finti).
+- **Clima mensile ERA5-Land caricato sui dati veri** (28/09/2026): 14.088 valori (587 città × 24),
+  88 riquadri, 0 città senza cella di terra, 27 spostate sulla costa, 0 anni incompleti.
+  Confronto con UCDB: temperatura −0,24 °C di mediana (ERA5 1991–2020 un po' più fresco del
+  decennio 2010: coerente col riscaldamento), pioggia ×1,00 di mediana. Differenze più grandi
+  sulla pioggia in isole e montagne (Funchal ×1,84, Salerno ×1,64, Las Palmas ×1,60, Baia Mare ×1,60,
+  Grozny ×0,52): risoluzione e orografia diverse tra le due fonti, non un errore di unità.
+  `era5.py`, 15 test.
   24 variabili: `climate.temp_mean_m01..m12` (°C) e `climate.precip_m01..m12` (mm nel mese),
   normale 1991–2020, `method = modelled` con intervallo = percentili 10–90 tra gli anni
   (allargato quando la media esce dai percentili, contato). Gotcha: in ERA5-Land monthly la pioggia
@@ -152,10 +158,10 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 
 ## Prossimi passi
 1. Trovare una fonte per i giorni di caldo (UTCI) con licenza compatibile.
-2. Temperature e piogge **mensili** da ERA5-Land monthly (`era5_land_monthly` in sources.yaml,
-   CC BY 4.0, uso commerciale ok). Open-Meteo scartato: la versione gratuita non permette uso
-   commerciale. Account CDS di Livia creato e licenza accettata il 27/09/2026; chiave in
-   `C:\Users\livia\.cdsapirc`. Il CDS va chiamato dal PC di Livia (rete cloud probabilmente bloccata).
+2. (Fatto il 28/09/2026) Temperature e piogge mensili da ERA5-Land monthly (CC BY 4.0).
+   Open-Meteo scartato: la versione gratuita non permette uso commerciale. Account CDS di Livia,
+   chiave in `C:\Users\livia\.cdsapirc` (rigenerata il 27/09 dopo essere finita in chat).
+   Possibile seguito: massime/minime mensili (servono i dati giornalieri, non i monthly means).
 3. Lifestyle da OpenStreetMap (mare, verde, locali, trasporto pubblico); attenzione allo share-alike ODbL.
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
 5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
