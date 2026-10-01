@@ -155,9 +155,12 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     come "possibile mappatura incompleta" (non scartate). Overpass è raggiungibile solo dal PC di
     Livia (dalla sessione cloud la connessione viene chiusa anche con il dominio consentito).
   - Verde e aria dall'UCDB invece che da OSM (CC BY, stesso confine, niente share-alike):
-    GR_SHB_GRN, GR_SHB_HGR, SD_POP_HGR (SDG 11.7.1), EM_PM2_CON (Shen et al. 2024: licenza
-    originale da verificare). Nomi dei fogli e suffissi d'epoca ancora `null` in
-    `environment_columns.yaml`. Esclusa internet (Ookla: CC BY-NC-SA, niente uso commerciale).
+    fogli GREENNESS (GR_SHB_GRN_2025, GR_SHB_HGR_2025 = frazioni → ×100; GR_AVG_GRN_2025 = NDVI),
+    SDG (SD_POP_HGR_2025, già in %), EMISSIONS (EM_PM2_CON_2020, µg/m³, interi; Shen et al. 2024:
+    licenza originale da verificare). Verificati il 28/09/2026 su `tutte_colonne.txt`.
+    Esclusa internet (Ookla: CC BY-NC-SA, niente uso commerciale).
+  - Distanza dal mare caricata sui dati veri (28/09/2026): 587 città, mediana 122 km, 145 entro 10 km,
+    più lontane Angarsk/Zhilkino/Irkutsk (~1.800 km).
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 

@@ -1,10 +1,10 @@
 # Verde e qualità dell'aria dal GHS-UCDB R2024A (stesso .xlsx del build), caricati con:
 #   python -m cityfit.climate load <file.xlsx> --config environment_columns.yaml
 #
-# Indicatori scelti dal foglio Index (letto il 28/09/2026). I campi a `null` (nomi dei fogli,
-# suffisso d'epoca delle colonne, periodo) vanno ancora VERIFICATI con
+# Indicatori scelti dal foglio Index; fogli, colonne e unità verificati il 28/09/2026 con
 #   python -m cityfit.climate inspect <file.xlsx> --all --out data\processed\tutte_colonne.txt
-# Finché ne resta uno, `load` si ferma.
+# Si usa l'epoca più recente: 2025 per il verde, 2020 per il PM2.5.
+# Attenzione alle unità: GR_SHB_* sono FRAZIONI (0,048 = 4,8%), SD_POP_HGR è già in percentuale.
 #
 # Licenze delle fonti originali (l'UCDB le ridistribuisce in CC BY 4.0):
 #   verde: Landsat (pubblico dominio) + GHS-BUILT-S (JRC, CC BY 4.0);
@@ -13,52 +13,63 @@
 # open data sono CC BY-NC-SA (niente uso commerciale).
 
 domain: environment
-sheet: null                 # foglio del verde (GR_*); le altre variabili indicano il proprio
+sheet: GREENNESS            # foglio di default; le altre variabili indicano il proprio
 id_column: ID_UC_G0
 method: harmonised
 
 variables:
   environment.green_share_builtup:
-    column: null            # GR_SHB_GRN_<anno>
+    column: GR_SHB_GRN_2025
     label: Verde nelle zone costruite
     unit: "%"
-    scale: 1                # controllare: se nel file è una frazione (0-1) serve 100
-    reference_period: null
+    scale: 100              # nel file è una frazione
+    reference_period: "2025"
     range: [0, 100]
     missing_values: []
     higher_is_better: true
     description: Quota dell'area costruita coperta da vegetazione (da immagini satellitari Landsat). Fonte GHS-UCDB.
 
   environment.high_green_share_builtup:
-    column: null            # GR_SHB_HGR_<anno>
+    column: GR_SHB_HGR_2025
     label: Verde "alto" nelle zone costruite
     unit: "%"
-    scale: 1
-    reference_period: null
+    scale: 100              # nel file è una frazione
+    reference_period: "2025"
     range: [0, 100]
     missing_values: []
     higher_is_better: true
     description: Quota dell'area costruita con vegetazione densa (alberi, parchi). Fonte GHS-UCDB.
 
+  environment.ndvi_builtup:
+    column: GR_AVG_GRN_2025
+    label: Indice di verde (NDVI) nelle zone costruite
+    unit: NDVI
+    scale: 1
+    reference_period: "2025"
+    range: [-0.2, 1]
+    missing_values: []
+    higher_is_better: true
+    description: Media dell'indice di vegetazione NDVI (da 0 = niente vegetazione a 1 = vegetazione fitta) nell'area costruita, da immagini Landsat. Fonte GHS-UCDB.
+
   environment.pop_near_high_green:
-    sheet: null             # foglio SDG
-    column: null            # SD_POP_HGR_<anno>
+    sheet: SDG
+    column: SD_POP_HGR_2025
     label: Abitanti vicino al verde
     unit: "%"
-    scale: 1
-    reference_period: null
+    scale: 1                # già in percentuale (es. 12,5)
+    reference_period: "2025"
     range: [0, 100]
     missing_values: []
     higher_is_better: true
     description: Quota di popolazione che vive in zone ad alto verde (indicatore ONU SDG 11.7.1, versione approssimata del JRC). Fonte GHS-UCDB.
 
   environment.pm25_concentration:
-    sheet: null             # foglio delle emissioni
-    column: null            # EM_PM2_CON_<anno>
+    sheet: EMISSIONS
+    column: EM_PM2_CON_2020   # ultimo anno disponibile; valori interi nel file
     label: Inquinamento da polveri sottili (PM2.5)
     unit: "µg/m³"
     scale: 1
-    reference_period: null
+    reference_period: "2020"
     range: [0, 150]
     missing_values: []
     higher_is_better: false

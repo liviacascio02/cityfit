@@ -194,7 +194,7 @@ def test_variable_sheet_left_null_stops_pipeline():
         check_config(cfg)
 
 
-def test_environment_config_is_well_formed_and_still_unverified():
+def test_environment_config_is_well_formed_and_complete():
     import yaml
 
     from cityfit.ucdb import CONFIG
@@ -202,5 +202,5 @@ def test_environment_config_is_well_formed_and_still_unverified():
     cfg = yaml.safe_load((CONFIG / "environment_columns.yaml").read_text(encoding="utf-8"))
     assert cfg["domain"] == "environment"
     assert all(v["unit"] and v["range"][0] < v["range"][1] for v in cfg["variables"].values())
-    with pytest.raises(ValidationError, match="sheet"):
-        check_config(cfg)  # finché i nomi non sono verificati sul file vero, load si ferma
+    check_config(cfg)  # fogli e colonne verificati sul file vero: nessun campo mancante
+    assert cfg["variables"]["environment.green_share_builtup"]["scale"] == 100  # frazione nel file
