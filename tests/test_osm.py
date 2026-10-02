@@ -124,3 +124,28 @@ def test_load_end_to_end(tmp_path):
     domains = {r[0] for r in con.execute("SELECT domain FROM variables").fetchall()}
     assert domains == {"lifestyle", "mobility"}
     con.close()
+
+
+class BigCityOverpass:
+    """Rifiuta le domande con tutte le categorie (troppo pesanti), risponde a quelle singole."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def __call__(self, url, query, timeout):
+        self.calls += 1
+        if query.count("out count;") > 1:
+            raise ConnectionError("Overpass occupato (504)")
+        name = next(n for n, cat in CFG["categories"].items() if cat["filter"] in query)
+        return {"osm3s": {"timestamp_osm_base": "2026-10-01T00:00:00Z"},
+                "elements": [{"type": "count", "tags": {"total": str(REALISTIC[name])}}]}
+
+
+def test_big_city_falls_back_to_one_query_per_category(tmp_path, capsys):
+    post = BigCityOverpass()
+    download(GEO.head(1), CFG, tmp_path, post=post, sleep=lambda s: None)
+    assert "una domanda per categoria" in capsys.readouterr().out
+    saved = json.loads((tmp_path / "milan-ita.json").read_text(encoding="utf-8"))
+    assert parse_counts(saved["response"], CFG) == REALISTIC  # stesso ordine delle categorie
+    assert saved["response"]["split_by_category"] is True
+    assert post.calls == 4 + len(NAMES)  # 4 tentativi falliti, poi una domanda per categoria
