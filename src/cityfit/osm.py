@@ -66,6 +66,41 @@ def overpass_post(url: str, query: str, timeout: int) -> dict:
 
 
 # ---------------------------------------------------------------- download
+def _ask(post, query: str, cfg: dict, sleep, attempts: int, check) -> dict:
+    """Prova `attempts` volte, alternando i server, con attese crescenti; poi rilancia l'ultimo errore."""
+    last_error = None
+    for attempt in range(attempts):
+        url = cfg["servers"][attempt % len(cfg["servers"])]
+        try:
+            response = post(url, query, cfg["timeout_seconds"])
+            check(response)  # verifica subito che la risposta sia completa
+            return response
+        except Exception as e:  # noqa: BLE001 - rete, server occupato, risposta incompleta
+            last_error = e
+            sleep(10 * 2 ** attempt)
+    raise last_error
+
+
+def fetch_counts(post, c, r_km: float, cfg: dict, sleep) -> tuple[dict, list[str]]:
+    """Una domanda con tutte le categorie; se fallisce, una domanda più piccola per categoria.
+
+    Nelle città molto grandi la domanda unica può superare il tempo massimo del server."""
+    query = build_query(c.lat, c.lon, r_km, cfg)
+    try:
+        return _ask(post, query, cfg, sleep, 4, lambda resp: parse_counts(resp, cfg)), [query]
+    except Exception:  # noqa: BLE001
+        pass
+    elements, queries, base = [], [], None
+    for name, cat in cfg["categories"].items():
+        one = {**cfg, "categories": {name: cat}}
+        q = build_query(c.lat, c.lon, r_km, one)
+        resp = _ask(post, q, cfg, sleep, 3, lambda resp, one=one: parse_counts(resp, one))
+        elements.append(next(e for e in resp["elements"] if e.get("type") == "count"))
+        base = base or resp.get("osm3s")
+        queries.append(q)
+    return {"osm3s": base or {}, "elements": elements, "split_by_category": True}, queries
+
+
 def read_manifest(raw_dir: Path) -> dict:
     path = raw_dir / MANIFEST
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"cities": {}}
@@ -84,29 +119,21 @@ def download(cities: pd.DataFrame, cfg: dict, raw_dir: Path, post=overpass_post,
             print(f"[{i}/{len(todo)}] {c.city_id}: saltata, superficie del centro urbano mancante")
             continue
         r = radius_km(c.area_km2, cfg)
-        query = build_query(c.lat, c.lon, r, cfg)
-        response, last_error = None, None
-        for attempt in range(4):  # 4 tentativi, alternando i server, con attese crescenti
-            url = cfg["servers"][attempt % len(cfg["servers"])]
-            try:
-                response = post(url, query, cfg["timeout_seconds"])
-                parse_counts(response, cfg)  # verifica subito che la risposta sia completa
-                break
-            except Exception as e:  # noqa: BLE001 - rete, server occupato, risposta incompleta
-                last_error, response = e, None
-                sleep(10 * 2 ** attempt)
-        if response is None:
-            print(f"[{i}/{len(todo)}] {c.city_id}: NON scaricata ({last_error}). Rilancia più tardi.")
+        try:
+            response, queries = fetch_counts(post, c, r, cfg, sleep)
+        except Exception as e:  # noqa: BLE001
+            print(f"[{i}/{len(todo)}] {c.city_id}: NON scaricata ({e}). Rilancia più tardi.")
             continue
         target = raw_dir / f"{c.city_id}.json"
-        target.write_text(json.dumps({"query": query, "radius_km": r, "response": response}), encoding="utf-8")
+        target.write_text(json.dumps({"query": "\n\n".join(queries), "radius_km": r, "response": response}),
+                          encoding="utf-8")
         manifest["cities"][c.city_id] = {
             "file": target.name, "sha256": sha256(target), "radius_km": r,
             "osm_base": response.get("osm3s", {}).get("timestamp_osm_base"),
             "retrieved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         (raw_dir / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
-        print(f"[{i}/{len(todo)}] {c.city_id} ok")
+        print(f"[{i}/{len(todo)}] {c.city_id} ok" + (" (una domanda per categoria)" if len(queries) > 1 else ""))
         sleep(cfg["pause_seconds"])
     return manifest
 
