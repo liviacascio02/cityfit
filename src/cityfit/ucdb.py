@@ -290,6 +290,13 @@ def find_regions(raw_dir: Path) -> list[tuple[Path, Path]]:
     return pairs
 
 
+def coords_for_region(coords: pd.DataFrame, df: pd.DataFrame, id_col: str) -> pd.DataFrame:
+    """Il layer UC_centroids di OGNI .gpkg regionale contiene i centroidi di tutto il mondo:
+    teniamo solo i centri urbani elencati nell'Excel della stessa regione."""
+    ids = set(pd.to_numeric(df[id_col], errors="coerce").dropna().astype("int64"))
+    return coords[coords.index.isin(ids)]
+
+
 def region_name(path: Path) -> str:
     """GHS_UCDB_REGION_NORTHERN_AMERICA_R2024A.xlsx -> NORTHERN_AMERICA."""
     name = re.sub(r"^GHS_UCDB_(REGION_)?", "", path.stem)
@@ -369,8 +376,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Regione {region_name(xlsx)}: leggo {xlsx.name}")
         df = read_table(xlsx, cfg.get("sheet"))
         frames.append(df)
-        coord_frames.append(read_coordinates(gpkg, cfg["columns"]["ucdb_id"],
-                                             cfg["coordinates"]["lat"], cfg["coordinates"]["lon"]))
+        all_coords = read_coordinates(gpkg, cfg["columns"]["ucdb_id"],
+                                      cfg["coordinates"]["lat"], cfg["coordinates"]["lon"])
+        region_coords = coords_for_region(all_coords, df, cfg["columns"]["ucdb_id"])
+        print(f"  {len(region_coords):,} centroidi di questa regione (su {len(all_coords):,} nel file)")
+        coord_frames.append(region_coords)
         for uid in pd.to_numeric(df[cfg["columns"]["ucdb_id"]], errors="coerce").dropna():
             region_of[int(uid)] = xlsx
     coords = pd.concat(coord_frames)

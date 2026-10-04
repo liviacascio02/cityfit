@@ -102,6 +102,8 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   Prossime: Nord America e Oceania (mete di Working Holiday e F-1). Asia e America Latina più avanti:
   migliaia di città ≥100.000 abitanti, il download OSM durerebbe giorni.
 - L'`.xlsx` ha 17 fogli tematici; il `.gpkg` ha 16 layer, tra cui `UC_centroids`.
+  **Attenzione:** il layer `UC_centroids` di ogni `.gpkg` regionale contiene i centroidi di TUTTO il
+  mondo (stessi valori in Europa, Nord America, Oceania): il build tiene solo gli id dell'Excel della regione.
 - Stranezze già gestite:
   - le coordinate non sono nell'Excel ma nel layer `UC_centroids` del `.gpkg`,
     colonne `GC_UCC_LAT_2025`/`GC_UCC_LON_2025` in **metri Mollweide (ESRI:54009)**,

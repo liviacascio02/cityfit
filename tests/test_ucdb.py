@@ -99,3 +99,11 @@ def test_ascii_name_never_empty_for_cyrillic():
     from cityfit.ucdb import to_ascii
 
     assert to_ascii("Москва") == "Moskva"
+
+
+def test_coords_restricted_to_the_region_excel():
+    from cityfit.ucdb import coords_for_region
+
+    world = coords(missing=())  # centroidi 1..7, come il layer globale di ogni .gpkg
+    region = pd.DataFrame({"ID": [2, 5, 99]})
+    assert list(coords_for_region(world, region, "ID").index) == [2, 5]
