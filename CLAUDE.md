@@ -144,7 +144,7 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   altrimenti dato mancante contato. Download a riquadri di 5° (una richiesta ciascuno), resumable,
   `manifest.json` con sha256. `load` confronta con il clima UCDB e si ferma se le unità sembrano
   sbagliate. La media mensile mescola giorno e notte: le massime pomeridiane non ci sono.
-- **Stile di vita scritto, non ancora eseguito sui dati veri** (28/09/2026):
+- **Stile di vita caricato sui dati veri** (risultati in fondo a questo punto):
   - `coast.py`: distanza dal centroide alla costa marina (Natural Earth 1:10m, versione 5.0.0),
     `environment.coast_distance_km`. Provato qui sul file vero con coordinate note: Milano 118 km,
     Madrid 305, Ginevra 278 (i laghi non contano), Mosca 637, Genova 0,1. Limiti: il Caspio conta come
@@ -161,6 +161,15 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     Esclusa internet (Ookla: CC BY-NC-SA, niente uso commerciale).
   - Distanza dal mare caricata sui dati veri (28/09/2026): 587 città, mediana 122 km, 145 entro 10 km,
     più lontane Angarsk/Zhilkino/Irkutsk (~1.800 km).
+  - Verde e aria caricati (02/10/2026): 2.935 valori (587 × 5), 0 mancanti. NDVI più alto 0,62
+    (High Wycombe, Wuppertal, Walton-on-Thames, Oldenburg), più basso Cadice −0,04 (penisola: il
+    satellite vede acqua), Roquetas e Almería (serre), Las Palmas. PM2.5 peggiore Sarajevo 25,
+    Slesia (Tychy, Sosnowiec, Katowice); migliore Murmansk 3, Reykjavik/Bergen/Trondheim 4 (OMS: 5).
+  - OSM caricato (04/10/2026): 4.109 valori (587 × 7), 0 città mancanti. 31 città grandi hanno
+    richiesto il ripiego "una domanda per categoria". 17 segnalate come possibile mappatura
+    incompleta: in parte sobborghi/satelliti contati dall'UCDB come centri a sé (Acilia, Handen,
+    distretti industriali russi: pochi locali è vero, non un errore), in parte zone poco mappate
+    (Russia, Bielorussia), in parte zone di guerra (Makiivka, Melitopol).
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
@@ -176,6 +185,15 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   La distanza dal mare viene da Natural Earth (pubblico dominio), non da OSM.
 
 ## Decisioni aperte
+- **Strato sicurezza:** servono gli avvisi di viaggio ufficiali (es. Farnesina "Viaggiare Sicuri",
+  licenza da verificare) come vincolo rigido: città in zona di guerra o con "sconsigliato ogni
+  viaggio" non vanno suggerite, qualunque sia il punteggio. Emerso da Makiivka/Melitopol.
+- **Cosa rende CityFit unico (idee del 04/10/2026, da scegliere con Livia):** 1) percorso nel tempo
+  ("dove puoi essere tra 1/3/5 anni", finestre dei visti che si chiudono con l'età, lotterie);
+  2) quanto ti resta in tasca col tuo lavoro (stipendio − tasse − affitto, con intervallo);
+  3) cosa cambierebbe la classifica (spiegazioni controfattuali); 4) analoghi climatici
+  ("gennaio a Lisbona è come aprile a Torino"). Proposta: 1+2 come identità, 3 per la fiducia,
+  4 per la condivisione.
 - Segmento iniziale suggerito: laureati 22–30 anni con passaporto UE/italiano, ambito tech/data/business.
 
 ## Problemi noti
