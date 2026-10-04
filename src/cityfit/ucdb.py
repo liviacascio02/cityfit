@@ -274,11 +274,41 @@ def sync_sources(con, sources: list[dict] | None = None) -> None:
         )
 
 
-def load_into_duckdb(cities: pd.DataFrame, raw_path: Path, db_path: Path) -> str:
+REGION_GLOB = "GHS_UCDB_*.xlsx"
+
+
+def find_regions(raw_dir: Path) -> list[tuple[Path, Path]]:
+    """Le coppie .xlsx + .gpkg dell'UCDB in data/raw, una per regione (Europa, Oceania...)."""
+    pairs = []
+    for xlsx in sorted(raw_dir.glob(REGION_GLOB)):
+        gpkg = xlsx.with_suffix(".gpkg")
+        if not gpkg.exists():
+            raise ValidationError(f"Manca {gpkg.name} accanto a {xlsx.name}: servono entrambi i file")
+        pairs.append((xlsx, gpkg))
+    if not pairs:
+        raise ValidationError(f"Nessun file {REGION_GLOB} in {raw_dir}")
+    return pairs
+
+
+def region_name(path: Path) -> str:
+    """GHS_UCDB_REGION_NORTHERN_AMERICA_R2024A.xlsx -> NORTHERN_AMERICA."""
+    name = re.sub(r"^GHS_UCDB_(REGION_)?", "", path.stem)
+    return re.sub(r"_R20\d\d[A-Z]?$", "", name) or path.stem
+
+
+def snapshot_for(path: Path, when: datetime) -> str:
+    return f"{SOURCE_ID}:{region_name(path)}@{when:%Y-%m-%d}"
+
+
+def load_into_duckdb(cities: pd.DataFrame, raw_path: Path | list[Path], db_path: Path,
+                     region_of: dict[int, Path] | None = None) -> str:
+    """Ricrea il database. Con più regioni, `region_of` dice da quale file viene ogni città:
+    ogni file ha il suo snapshot (con il suo sha256)."""
     import duckdb
 
     sources = yaml.safe_load((CONFIG / "sources.yaml").read_text(encoding="utf-8"))["sources"]
     ucdb = next(s for s in sources if s["source_id"] == SOURCE_ID)
+    raw_paths = raw_path if isinstance(raw_path, list) else [raw_path]
 
     # Il database è un prodotto derivato: si ricostruisce sempre da zero dai file in data/raw.
     if db_path.exists():
@@ -288,17 +318,22 @@ def load_into_duckdb(cities: pd.DataFrame, raw_path: Path, db_path: Path) -> str
     sync_sources(con, sources)
 
     now = datetime.now(timezone.utc)
-    snapshot_id = f"{SOURCE_ID}@{now:%Y-%m-%d}"
-    con.execute(
-        "INSERT INTO source_snapshots VALUES (?,?,?,?,?,?)",
-        [snapshot_id, SOURCE_ID, now.replace(tzinfo=None), raw_path.name,
-         sha256(raw_path), ucdb.get("version")],
-    )
-    cities = cities.assign(snapshot_id=snapshot_id)
+    snapshots = {}
+    for path in raw_paths:
+        snapshots[path] = snapshot_for(path, now)
+        con.execute(
+            "INSERT INTO source_snapshots VALUES (?,?,?,?,?,?)",
+            [snapshots[path], SOURCE_ID, now.replace(tzinfo=None), path.name,
+             sha256(path), ucdb.get("version")],
+        )
+    if region_of is None:
+        cities = cities.assign(snapshot_id=snapshots[raw_paths[0]])
+    else:
+        cities = cities.assign(snapshot_id=cities["ucdb_id"].map(lambda i: snapshots[region_of[i]]))
     con.register("new_cities", cities)
     con.execute("INSERT INTO cities BY NAME SELECT * FROM new_cities")
     con.close()
-    return snapshot_id
+    return ", ".join(snapshots.values())
 
 
 # ---------------------------------------------------------------- CLI
@@ -308,8 +343,9 @@ def main(argv: list[str] | None = None) -> int:
     pi = sub.add_parser("inspect")
     pi.add_argument("path", type=Path)
     pb = sub.add_parser("build")
-    pb.add_argument("path", type=Path, help="file .xlsx o .csv dell'UCDB")
-    pb.add_argument("--gpkg", type=Path, required=True, help="GeoPackage della stessa regione")
+    pb.add_argument("path", type=Path, nargs="?",
+                    help="un solo .xlsx; senza: tutte le regioni GHS_UCDB_*.xlsx in data/raw")
+    pb.add_argument("--gpkg", type=Path, help="GeoPackage della stessa regione (con `path`)")
     pb.add_argument("--db", type=Path, default=ROOT / "data" / "cityfit.duckdb")
     args = p.parse_args(argv)
 
@@ -319,14 +355,39 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = yaml.safe_load((CONFIG / "ucdb_columns.yaml").read_text(encoding="utf-8"))
     countries = yaml.safe_load((CONFIG / "countries.yaml").read_text(encoding="utf-8"))
-    df = read_table(args.path, cfg.get("sheet"))
-    coords = read_coordinates(args.gpkg, cfg["columns"]["ucdb_id"],
-                              cfg["coordinates"]["lat"], cfg["coordinates"]["lon"])
-    cities = build_cities(df, cfg, countries, coords)
+    if args.path:
+        pairs = [(args.path, args.gpkg or args.path.with_suffix(".gpkg"))]
+    else:
+        try:
+            pairs = find_regions(ROOT / "data" / "raw")
+        except ValidationError as e:
+            print(f"ERRORE: {e}", file=sys.stderr)
+            return 1
+
+    frames, coord_frames, region_of = [], [], {}
+    for xlsx, gpkg in pairs:
+        print(f"Regione {region_name(xlsx)}: leggo {xlsx.name}")
+        df = read_table(xlsx, cfg.get("sheet"))
+        frames.append(df)
+        coord_frames.append(read_coordinates(gpkg, cfg["columns"]["ucdb_id"],
+                                             cfg["coordinates"]["lat"], cfg["coordinates"]["lon"]))
+        for uid in pd.to_numeric(df[cfg["columns"]["ucdb_id"]], errors="coerce").dropna():
+            region_of[int(uid)] = xlsx
+    coords = pd.concat(coord_frames)
+    if coords.index.duplicated().any():
+        print("ERRORE: lo stesso centro urbano compare in due regioni", file=sys.stderr)
+        return 1
+    try:
+        cities = build_cities(pd.concat(frames, ignore_index=True), cfg, countries, coords)
+    except ValidationError as e:
+        print(f"ERRORE: {e}", file=sys.stderr)
+        return 1
 
     cities.to_csv(ROOT / "data" / "processed" / "cities.csv", index=False, encoding="utf-8")
-    snap = load_into_duckdb(cities, args.path, args.db)
+    snap = load_into_duckdb(cities, [x for x, _ in pairs], args.db, region_of)
     print(f"{len(cities):,} città caricate (snapshot {snap})")
+    per_region = cities["ucdb_id"].map(lambda i: region_name(region_of[i])).value_counts()
+    print(f"  per regione: {per_region.to_dict()}")
     for k, v in cities.attrs["report"].items():
         print(f"  {k}: {v}")
     print(f"  metodo coordinate: {cities['coord_method'].value_counts().to_dict()}")

@@ -27,7 +27,7 @@ def test_distance_in_km_not_degrees():
 
 
 def test_city_beyond_all_windows_is_missing_and_counted():
-    obs = build_observations(cities(("a", 45.0, 9.0), ("far", 45.0, 60.0)), COAST, "ne@x", "Natural Earth x")
+    obs = build_observations(cities(("a", 45.0, 9.0), ("far", 45.0, 120.0)), COAST, "ne@x", "Natural Earth x")
     assert list(obs["city_id"]) == ["a"]
     assert obs.attrs["report"]["senza costa entro la finestra massima"] == 1
     assert set(obs["method"]) == {"harmonised"}

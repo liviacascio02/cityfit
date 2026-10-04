@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from cityfit.ucdb import CONFIG, ROOT, SOURCE_ID, ValidationError, read_table, sha256
+from cityfit.ucdb import CONFIG, ROOT, SOURCE_ID, ValidationError, find_regions, read_table, sha256
 
 DEFAULT_DB = ROOT / "data" / "cityfit.duckdb"
 CLIMATE_HINTS = re.compile(r"CLIM|TEMP|PREC|RAIN|B0\d|B1\d|KOP|KOEP|PV|UTCI|HEAT", re.I)
@@ -144,7 +144,9 @@ def load(raw_path: Path, db_path: Path, cfg: dict) -> pd.DataFrame:
         con.execute("BEGIN")
         var_ids = list(cfg["variables"])
         # Si può rilanciare quante volte si vuole: prima cancella i valori climatici già caricati.
-        con.execute("DELETE FROM observations WHERE variable_id IN (SELECT UNNEST(?))", [var_ids])
+        # Solo i valori di questa regione: caricare l'Oceania non cancella l'Europa.
+        con.execute("DELETE FROM observations WHERE variable_id IN (SELECT UNNEST(?)) AND snapshot_id = ?",
+                    [var_ids, snapshot_id])
         for var_id, v in active_variables(cfg).items():
             con.execute("""INSERT INTO variables VALUES (?,?,?,?,?,?)
                            ON CONFLICT (variable_id) DO UPDATE SET label = excluded.label,
@@ -228,7 +230,8 @@ def main(argv: list[str] | None = None) -> int:
     pi.add_argument("--all", action="store_true", help="mostra tutte le colonne di tutti i fogli")
     pi.add_argument("--rows", type=int, help="con --sheet: stampa le prime N righe come tabella")
     pl = sub.add_parser("load")
-    pl.add_argument("path", type=Path, help="lo stesso .xlsx UCDB usato per il build")
+    pl.add_argument("path", type=Path, nargs="?",
+                    help="un .xlsx UCDB usato per il build; senza: tutte le regioni in data/raw")
     pl.add_argument("--db", type=Path, default=DEFAULT_DB)
     pl.add_argument("--config", default="climate_columns.yaml",
                     help="file in config/ con fogli e colonne (es. environment_columns.yaml)")
@@ -255,13 +258,15 @@ def main(argv: list[str] | None = None) -> int:
     cfg = yaml.safe_load((CONFIG / args.config).read_text(encoding="utf-8"))
     cfg["_file"] = f"config/{args.config}"
     try:
-        obs = load(args.path, args.db, cfg)
+        paths = [args.path] if args.path else [x for x, _ in find_regions(ROOT / "data" / "raw")]
+        for path in paths:
+            obs = load(path, args.db, cfg)
+            print(f"{len(obs):,} valori caricati da {path.name} (snapshot {obs['snapshot_id'].iloc[0]})")
+            for k, v in obs.attrs["report"].items():
+                print(f"  {k}: {v}")
     except ValidationError as e:
         print(f"ERRORE: {e}", file=sys.stderr)
         return 1
-    print(f"{len(obs):,} valori climatici caricati (snapshot {obs['snapshot_id'].iloc[0]})")
-    for k, v in obs.attrs["report"].items():
-        print(f"  {k}: {v}")
     return 0
 
 

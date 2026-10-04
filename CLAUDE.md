@@ -79,15 +79,15 @@ data/processed/           output (non versionati)
 .venv\Scripts\Activate.ps1
 $env:PYTHONPATH = "src"
 pytest
-python -m cityfit.ucdb build data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx --gpkg data\raw\GHS_UCDB_REGION_EUROPE_R2024A.gpkg
-python -m cityfit.climate load data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx
+python -m cityfit.ucdb build      # tutte le regioni GHS_UCDB_*.xlsx (+ .gpkg) in data\raw
+python -m cityfit.climate load    # clima UCDB, una regione dopo l'altra
 python -m cityfit.climate report
 python -m cityfit.era5 download   # solo la prima volta (o per città nuove); riprende se interrotto
 python -m cityfit.era5 load
 python -m cityfit.coast download ; python -m cityfit.coast load
 python -m cityfit.osm download    # ~1-3 ore per 587 città; riprende se interrotto
 python -m cityfit.osm load
-python -m cityfit.climate load <xlsx> --config environment_columns.yaml
+python -m cityfit.climate load --config environment_columns.yaml
 ```
 Il `build` ricrea il database: dopo vanno sempre rilanciati tutti i `load` (i download no).
 Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | python -`
@@ -95,7 +95,12 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 
 ## Fonte principale: GHS Urban Centre Database R2024A (versione V1-2)
 - Commissione Europea, JRC. Licenza CC BY 4.0 (uso commerciale ok, citare la fonte).
-- Scaricato per ora solo la regione Europa (`GHS_UCDB_REGION_EUROPE_R2024A`).
+- Una coppia di file (.xlsx + .gpkg) per regione in `data/raw`, tutte lette dal `build`
+  (04/10/2026: aggiunto il supporto multi-regione). Ogni file ha il suo snapshot
+  (`ghsl_ucdb_r2024a:<REGIONE>@<data>`) e `climate load` cancella/ricarica solo i valori del suo
+  snapshot, quindi una regione non sovrascrive le altre. Prima regione scaricata: Europa.
+  Prossime: Nord America e Oceania (mete di Working Holiday e F-1). Asia e America Latina più avanti:
+  migliaia di città ≥100.000 abitanti, il download OSM durerebbe giorni.
 - L'`.xlsx` ha 17 fogli tematici; il `.gpkg` ha 16 layer, tra cui `UC_centroids`.
 - Stranezze già gestite:
   - le coordinate non sono nell'Excel ma nel layer `UC_centroids` del `.gpkg`,
