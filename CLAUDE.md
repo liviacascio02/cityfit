@@ -136,6 +136,9 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   Escluse di proposito: B07 (escursione termica, valori 3–9 °C, incoerenti) e WDS.
   Il sito GHSL è bloccato dalla rete delle sessioni cloud: i comandi sui dati veri si lanciano sul PC di Livia.
   I dati sono a bassa risoluzione: città vicine possono avere valori identici.
+  Con l'Oceania (04/10/2026): pioggia annua oltre 5.000 mm in Papua Nuova Guinea e Isole Salomone
+  (Lae, Mount Hagen 6.234, Mendi, Honiara): range alzato a 12.000. La rianalisi sovrastima sulle
+  montagne tropicali (Honiara reale ~2.000 mm, è in ombra pluviometrica).
 - **Clima mensile ERA5-Land caricato sui dati veri** (28/09/2026): 14.088 valori (587 città × 24),
   88 riquadri, 0 città senza cella di terra, 27 spostate sulla costa, 0 anni incompleti.
   Confronto con UCDB: temperatura −0,24 °C di mediana (ERA5 1991–2020 un po' più fresco del

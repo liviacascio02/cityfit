@@ -33,7 +33,7 @@ variables:
     nc_name: tp
     label: Precipitazioni del mese
     unit: mm
-    range: [0, 1500]
+    range: [0, 3000]        # un mese di monsone ai tropici può superare i 1500 mm
     higher_is_better: null
     description: >-
       Pioggia (e neve equivalente) totale del mese. Normale 1991-2020, ERA5-Land.
