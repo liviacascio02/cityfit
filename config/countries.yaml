@@ -42,3 +42,42 @@ Sweden: SWE
 Switzerland: CHE
 Ukraine: UKR
 United Kingdom: GBR
+# --- Nord America (aggiunti il 04/10/2026, nomi GADM da verificare al primo build) ---
+Bermuda: BMU
+Canada: CAN
+Greenland: GRL
+Mexico: MEX
+Puerto Rico: PRI
+United States: USA
+# --- Oceania ---
+Australia: AUS
+Fiji: FJI
+French Polynesia: PYF
+Guam: GUM
+New Caledonia: NCL
+New Zealand: NZL
+Papua New Guinea: PNG
+# --- Asia (mete frequenti per Working Holiday, studio, lavoro) ---
+China: CHN
+Hong Kong: HKG
+India: IND
+Indonesia: IDN
+Japan: JPN
+Macao: MAC
+Malaysia: MYS
+Philippines: PHL
+Singapore: SGP
+South Korea: KOR
+Taiwan: TWN
+Thailand: THA
+United Arab Emirates: ARE
+Vietnam: VNM
+# --- America Latina ---
+Argentina: ARG
+Brazil: BRA
+Chile: CHL
+Colombia: COL
+Costa Rica: CRI
+Ecuador: ECU
+Peru: PER
+Uruguay: URY

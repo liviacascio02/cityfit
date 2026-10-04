@@ -35,8 +35,9 @@ pytest                              # devono passare tutti
 Su Mac/Linux: `source .venv/bin/activate` al posto di `Activate.ps1`.
 
 ## Build della tabella città
-Metti in `data/raw/` sia l'`.xlsx` sia il `.gpkg` della stessa regione (le coordinate
-stanno solo nel `.gpkg`), poi:
+Metti in `data/raw/` sia l'`.xlsx` sia il `.gpkg` di ogni regione (le coordinate
+stanno solo nel `.gpkg`), poi `python -m cityfit.ucdb build` senza argomenti le legge tutte.
+Per una sola regione:
 ```powershell
 $env:PYTHONPATH = "src"
 python -m cityfit.ucdb build data\raw\GHS_UCDB_REGION_EUROPE_R2024A.xlsx --gpkg data\raw\GHS_UCDB_REGION_EUROPE_R2024A.gpkg

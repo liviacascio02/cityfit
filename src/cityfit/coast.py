@@ -27,8 +27,8 @@ ZIP_NAME = "ne_10m_coastline.zip"
 DEFAULT_DB = ROOT / "data" / "cityfit.duckdb"
 SOURCE_ID = "natural_earth"
 VARIABLE_ID = "environment.coast_distance_km"
-MAX_KM = 3000               # oltre, qualcosa è andato storto (in Europa nessuna città è così lontana)
-WINDOWS_DEG = (1, 3, 8, 20)  # finestre di ricerca crescenti attorno alla città
+MAX_KM = 3000               # oltre, qualcosa è andato storto (la città più lontana dal mare è Ürümqi, ~2.500 km)
+WINDOWS_DEG = (1, 3, 8, 20, 40)  # finestre crescenti attorno alla città (40°: Asia centrale)
 
 
 def download(raw_dir: Path = RAW_DIR, url: str = URL) -> Path:
