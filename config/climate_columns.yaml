@@ -49,7 +49,7 @@ variables:
     unit: mm
     scale: 1
     reference_period: "2010"
-    range: [0, 5000]
+    range: [0, 12000]       # 5000 bastava per l'Europa; ai tropici (Papua Nuova Guinea, Isole Salomone) si superano i 5000
     missing_values: []
     higher_is_better: null
     description: Pioggia (e neve equivalente) totale in un anno, media del decennio 2010. Fonte originale Wouters (2021), via GHS-UCDB.
