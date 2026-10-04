@@ -98,9 +98,12 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 - Una coppia di file (.xlsx + .gpkg) per regione in `data/raw`, tutte lette dal `build`
   (04/10/2026: aggiunto il supporto multi-regione). Ogni file ha il suo snapshot
   (`ghsl_ucdb_r2024a:<REGIONE>@<data>`) e `climate load` cancella/ricarica solo i valori del suo
-  snapshot, quindi una regione non sovrascrive le altre. Prima regione scaricata: Europa.
-  Prossime: Nord America e Oceania (mete di Working Holiday e F-1). Asia e America Latina più avanti:
-  migliaia di città ≥100.000 abitanti, il download OSM durerebbe giorni.
+  snapshot, quindi una regione non sovrascrive le altre.
+  **Regioni caricate (04/10/2026): 830 città** = Europa 587, Northern America 214 (USA, Canada),
+  Australia and New Zealand 21 (Sydney, Melbourne...), Oceania 8. Attenzione: per l'UCDB "Oceania"
+  sono solo le isole del Pacifico (Papua Nuova Guinea, Isole Salomone, Fiji...); Australia e Nuova
+  Zelanda sono un file a parte (`GHS_UCDB_REGION_AUSTRALIA_AND_NEW_ZEALAND_R2024A`).
+  Asia e America Latina più avanti: migliaia di città ≥100.000 abitanti, il download OSM durerebbe giorni.
 - L'`.xlsx` ha 17 fogli tematici; il `.gpkg` ha 16 layer, tra cui `UC_centroids`.
   **Attenzione:** il layer `UC_centroids` di ogni `.gpkg` regionale contiene i centroidi di TUTTO il
   mondo (stessi valori in Europa, Nord America, Oceania): il build tiene solo gli id dell'Excel della regione.
@@ -116,7 +119,9 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 
 ## Stato attuale
 - **Fase 0 completata:** 587 città europee (≥100.000 abitanti) con coordinate verificate,
-  commit su GitHub.
+  commit su GitHub. Estesa il 04/10/2026 a 830 città in 4 regioni (vedi sopra): clima UCDB, verde,
+  aria e distanza dal mare già caricati per tutte (0 mancanti nelle regioni nuove tranne 1 PV in
+  Nord America); ERA5 e OSM in download per le 243 città nuove.
 - **Clima caricato sui dati veri** (27/09/2026): 3.513 valori, 6 variabili × 587 città, 9 mancanti
   (1 Köppen, 8 PV). Report controllato: estremi credibili (Funchal/Las Palmas/Valletta i più caldi,
   Yakutsk il più freddo, Bergen il più piovoso, Almería col più sole). `climate.py`, 12 test.
