@@ -69,7 +69,10 @@ src/cityfit/coast.py      distanza dal mare da Natural Earth (pubblico dominio)
 src/cityfit/osm.py        locali e trasporti da OSM via Overpass (una richiesta `out count` per città)
 config/osm.yaml           categorie OSM, server Overpass, range di plausibilità
 config/environment_columns.yaml  verde e PM2.5 dall'UCDB, caricati con `climate load --config`
-tests/                    pytest (ucdb, climate, era5, coast, osm)
+src/cityfit/pathways.py   accesso legale per percorsi: profilo -> Paesi raggiungibili e con quale visto
+config/pathways.yaml      percorsi curati a mano (requisiti, limiti, certezza, link ufficiale, verified_on)
+config/profiles/          profili utente; solo esempio.yaml è versionato (i profili veri sono personali)
+tests/                    pytest (ucdb, climate, era5, coast, osm, pathways)
 data/raw/                 file scaricati (non versionati)
 data/processed/           output (non versionati)
 ```
@@ -88,6 +91,7 @@ python -m cityfit.coast download ; python -m cityfit.coast load
 python -m cityfit.osm download    # ~1-3 ore per 587 città; riprende se interrotto
 python -m cityfit.osm load
 python -m cityfit.climate load --config environment_columns.yaml
+python -m cityfit.pathways check --profile config\profiles\esempio.yaml   # non tocca il database
 ```
 Il `build` ricrea il database: dopo vanno sempre rilanciati tutti i `load` (i download no).
 Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | python -`
@@ -199,6 +203,16 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     tram, non `station=subway`. Ristoranti: in testa Richmond, Wellington, Ottawa ma anche Lubbock e
     Amarillo, perché il conteggio include i `fast_food` (catene lungo le statali di città-polo
     regionali). Da valutare: fast food in una variabile separata.
+- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 11 test.
+  7 percorsi in BOZZA, tutti con `verified_on: null` (i siti governativi sono bloccati dalla sessione
+  cloud: vanno controllati da Livia sul sito ufficiale): libera circolazione UE/SEE/CH, Working Holiday
+  Australia 417, Nuova Zelanda, Canada IEC (lotteria), F-1 e H-1B (lotteria) USA, Skilled Worker UK.
+  Dubbio aperto: età massima del 417 per gli italiani, 30 o 35 (le fonti non ufficiali non concordano).
+  Il profilo può avere visti già posseduti (`held`, con scadenza): sono "attivi" senza rifare i requisiti.
+  Esiti per città: nel tuo Paese / visto posseduto / requisiti soddisfatti / mancanti / "non lo sappiamo
+  ancora" (Paese senza percorsi scritti). Per i percorsi con limite d'età calcola quando si chiude la
+  finestra (base per l'idea "percorso nel tempo"). Cambi valuta approssimati in `fx_to_eur`.
+  Cipro e Liechtenstein aggiunti a `countries.yaml` per completare i gruppi UE/SEE.
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
@@ -243,5 +257,6 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
 5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
 6. Modello gerarchico costi/stipendi per i tier B e C, con validazione leave-one-out.
-7. Percorsi visto per le destinazioni principali.
+7. Percorsi visto: verificare i 7 in bozza, poi aggiungerne altri (Giappone, Corea, Singapore,
+   Regno Unito per laureati, Germania per non UE...) e altre cittadinanze.
 8. Quiz, recommender con Monte Carlo, share card.
