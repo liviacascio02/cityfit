@@ -121,7 +121,7 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 - **Fase 0 completata:** 587 città europee (≥100.000 abitanti) con coordinate verificate,
   commit su GitHub. Estesa il 04/10/2026 a 830 città in 4 regioni (vedi sopra): clima UCDB, verde,
   aria e distanza dal mare già caricati per tutte (0 mancanti nelle regioni nuove tranne 1 PV in
-  Nord America); ERA5 e OSM in download per le 243 città nuove.
+  Nord America). ERA5 e OSM completati per tutte le 830 città il 06/10/2026 (vedi sotto).
 - **Clima caricato sui dati veri** (27/09/2026): 3.513 valori, 6 variabili × 587 città, 9 mancanti
   (1 Köppen, 8 PV). Report controllato: estremi credibili (Funchal/Las Palmas/Valletta i più caldi,
   Yakutsk il più freddo, Bergen il più piovoso, Almería col più sole). `climate.py`, 12 test.
@@ -144,6 +144,10 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   Con l'Oceania (04/10/2026): pioggia annua oltre 5.000 mm in Papua Nuova Guinea e Isole Salomone
   (Lae, Mount Hagen 6.234, Mendi, Honiara): range alzato a 12.000. La rianalisi sovrastima sulle
   montagne tropicali (Honiara reale ~2.000 mm, è in ombra pluviometrica).
+- **Clima mensile ERA5-Land, tutte le regioni** (06/10/2026): 19.920 valori (830 × 24), 148 riquadri,
+  40 città spostate sulla costa, 7 intervalli allargati; rispetto all'UCDB temperatura −0,33 °C e
+  pioggia ×1,00 di mediana. Differenze di pioggia più grandi in California: il decennio UCDB
+  contiene la siccità 2012–16, la normale ERA5 1991–2020 no.
 - **Clima mensile ERA5-Land caricato sui dati veri** (28/09/2026): 14.088 valori (587 città × 24),
   88 riquadri, 0 città senza cella di terra, 27 spostate sulla costa, 0 anni incompleti.
   Confronto con UCDB: temperatura −0,24 °C di mediana (ERA5 1991–2020 un po' più fresco del
@@ -185,6 +189,10 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     incompleta: in parte sobborghi/satelliti contati dall'UCDB come centri a sé (Acilia, Handen,
     distretti industriali russi: pochi locali è vero, non un errore), in parte zone poco mappate
     (Russia, Bielorussia), in parte zone di guerra (Makiivka, Melitopol).
+  - OSM su tutte le regioni (06/10/2026): 5.810 valori (830 × 7), 0 città mancanti, 21 segnalate
+    (nuove anche fuori Europa, es. Butler = periferia di Perth). Con 243 città in più i server
+    Overpass rispondono spesso "occupato" (429/504): basta rilanciare `download` dopo qualche
+    minuto. Su Windows un clic nella finestra di PowerShell mette in pausa il programma (Esc riprende).
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
