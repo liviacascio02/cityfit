@@ -5,3 +5,5 @@ data/processed/*
 *.duckdb
 .venv/
 __pycache__/
+config/profiles/*
+!config/profiles/esempio.yaml

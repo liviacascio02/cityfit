@@ -69,7 +69,10 @@ src/cityfit/coast.py      distanza dal mare da Natural Earth (pubblico dominio)
 src/cityfit/osm.py        locali e trasporti da OSM via Overpass (una richiesta `out count` per città)
 config/osm.yaml           categorie OSM, server Overpass, range di plausibilità
 config/environment_columns.yaml  verde e PM2.5 dall'UCDB, caricati con `climate load --config`
-tests/                    pytest (ucdb, climate, era5, coast, osm)
+src/cityfit/pathways.py   accesso legale per percorsi: profilo -> Paesi raggiungibili e con quale visto
+config/pathways.yaml      percorsi curati a mano (requisiti, limiti, certezza, link ufficiale, verified_on)
+config/profiles/          profili utente; solo esempio.yaml è versionato (i profili veri sono personali)
+tests/                    pytest (ucdb, climate, era5, coast, osm, pathways)
 data/raw/                 file scaricati (non versionati)
 data/processed/           output (non versionati)
 ```
@@ -88,6 +91,7 @@ python -m cityfit.coast download ; python -m cityfit.coast load
 python -m cityfit.osm download    # ~1-3 ore per 587 città; riprende se interrotto
 python -m cityfit.osm load
 python -m cityfit.climate load --config environment_columns.yaml
+python -m cityfit.pathways check --profile config\profiles\esempio.yaml   # non tocca il database
 ```
 Il `build` ricrea il database: dopo vanno sempre rilanciati tutti i `load` (i download no).
 Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | python -`
@@ -121,7 +125,7 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 - **Fase 0 completata:** 587 città europee (≥100.000 abitanti) con coordinate verificate,
   commit su GitHub. Estesa il 04/10/2026 a 830 città in 4 regioni (vedi sopra): clima UCDB, verde,
   aria e distanza dal mare già caricati per tutte (0 mancanti nelle regioni nuove tranne 1 PV in
-  Nord America); ERA5 e OSM in download per le 243 città nuove.
+  Nord America). ERA5 e OSM completati per tutte le 830 città il 06/10/2026 (vedi sotto).
 - **Clima caricato sui dati veri** (27/09/2026): 3.513 valori, 6 variabili × 587 città, 9 mancanti
   (1 Köppen, 8 PV). Report controllato: estremi credibili (Funchal/Las Palmas/Valletta i più caldi,
   Yakutsk il più freddo, Bergen il più piovoso, Almería col più sole). `climate.py`, 12 test.
@@ -144,6 +148,10 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   Con l'Oceania (04/10/2026): pioggia annua oltre 5.000 mm in Papua Nuova Guinea e Isole Salomone
   (Lae, Mount Hagen 6.234, Mendi, Honiara): range alzato a 12.000. La rianalisi sovrastima sulle
   montagne tropicali (Honiara reale ~2.000 mm, è in ombra pluviometrica).
+- **Clima mensile ERA5-Land, tutte le regioni** (06/10/2026): 19.920 valori (830 × 24), 148 riquadri,
+  40 città spostate sulla costa, 7 intervalli allargati; rispetto all'UCDB temperatura −0,33 °C e
+  pioggia ×1,00 di mediana. Differenze di pioggia più grandi in California: il decennio UCDB
+  contiene la siccità 2012–16, la normale ERA5 1991–2020 no.
 - **Clima mensile ERA5-Land caricato sui dati veri** (28/09/2026): 14.088 valori (587 città × 24),
   88 riquadri, 0 città senza cella di terra, 27 spostate sulla costa, 0 anni incompleti.
   Confronto con UCDB: temperatura −0,24 °C di mediana (ERA5 1991–2020 un po' più fresco del
@@ -185,6 +193,32 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     incompleta: in parte sobborghi/satelliti contati dall'UCDB come centri a sé (Acilia, Handen,
     distretti industriali russi: pochi locali è vero, non un errore), in parte zone poco mappate
     (Russia, Bielorussia), in parte zone di guerra (Makiivka, Melitopol).
+  - OSM su tutte le regioni (06/10/2026): 5.810 valori (830 × 7), 0 città mancanti, 21 segnalate
+    (nuove anche fuori Europa, es. Butler = periferia di Perth). Con 243 città in più i server
+    Overpass rispondono spesso "occupato" (429/504): basta rilanciare `download` dopo qualche
+    minuto. Su Windows un clic nella finestra di PowerShell mette in pausa il programma (Esc riprende).
+    Controllo: metro New York 507 (gonfiata da nodi doppi, come Parigi), Chicago 152, Washington 92,
+    Vancouver 53 (credibili); Atlanta 23 (reali ~38: il cerchio non arriva alle stazioni periferiche).
+    Boston, San Francisco e Los Angeles quasi assenti: BART/Green Line sono mappate come treno o
+    tram, non `station=subway`. Ristoranti: in testa Richmond, Wellington, Ottawa ma anche Lubbock e
+    Amarillo, perché il conteggio include i `fast_food` (catene lungo le statali di città-polo
+    regionali). Da valutare: fast food in una variabile separata.
+- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 14 test.
+  7 percorsi in BOZZA, tutti con `verified_on: null` (i siti governativi sono bloccati dalla sessione
+  cloud: vanno controllati da Livia sul sito ufficiale): libera circolazione UE/SEE/CH, Working Holiday
+  Australia 417, Nuova Zelanda, Canada IEC (lotteria), F-1 e H-1B (lotteria) USA, Skilled Worker UK.
+  Dubbio aperto: età massima del 417 per gli italiani, 30 o 35 (le fonti non ufficiali non concordano).
+  Il profilo può avere visti già posseduti (`held`, con scadenza): sono "attivi" senza rifare i requisiti.
+  Esiti per città: nel tuo Paese / visto posseduto / requisiti soddisfatti / mancanti / "non lo sappiamo
+  ancora" (Paese senza percorsi scritti). Per i percorsi con limite d'età calcola quando si chiude la
+  finestra (base per l'idea "percorso nel tempo"). Cambi valuta approssimati in `fx_to_eur`.
+  Cipro e Liechtenstein aggiunti a `countries.yaml` per completare i gruppi UE/SEE.
+  Provato da Livia sul DB vero (06/10/2026, profilo di esempio): 37 in Italia, 332 con requisiti,
+  77 Regno Unito senza offerta, 199 "non lo sappiamo" (Russia 131, Ucraina 37, Bielorussia 11, Balcani
+  fuori UE, Pacifico). Poi aggiunto `scope: place` (F-1, H-1B, Skilled Worker): il visto vale solo
+  nella città della scuola/del datore di lavoro (`city` in held/admissions/job_offers, nome o city_id,
+  il programma si ferma se non la trova). Prima l'F-1 apriva tutte le 185 città USA.
+  Esito `other_city` = esiste un percorso ma solo per un'altra città. OPT non ancora modellato.
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
@@ -229,5 +263,6 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
 5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
 6. Modello gerarchico costi/stipendi per i tier B e C, con validazione leave-one-out.
-7. Percorsi visto per le destinazioni principali.
+7. Percorsi visto: verificare i 7 in bozza, poi aggiungerne altri (Giappone, Corea, Singapore,
+   Regno Unito per laureati, Germania per non UE...) e altre cittadinanze.
 8. Quiz, recommender con Monte Carlo, share card.

@@ -1,0 +1,147 @@
+# Percorsi di accesso legale: regole curate a mano, mai ML (vedi "Recommender" in CLAUDE.md).
+#
+# "Chiuso per default": una cittadinanza può andare in un Paese solo se qui esiste un percorso
+# scritto per quella coppia e il profilo ne ha i requisiti. Paese senza percorsi = "non lo sappiamo
+# ancora", non "vietato".
+#
+# Ogni percorso ha `official_url` (la pagina del governo) e `verified_on`. I valori qui sotto sono
+# una BOZZA scritta il 06/10/2026 senza poter aprire i siti ufficiali (bloccati dalla sessione cloud):
+# finché `verified_on` è vuoto il percorso è mostrato come "da verificare" e non va in produzione.
+# Per verificarlo: aprire `official_url`, controllare ogni numero, correggere e scrivere la data.
+#
+# Requisiti possibili (tutti facoltativi):
+#   age_min / age_max      età al momento della domanda (age_max incluso: 30 = fino al giorno prima dei 31)
+#   degree                 titolo minimo: none, bachelor, master, phd
+#   job_offer: true        serve un'offerta di lavoro nel Paese di destinazione
+#   sponsor_salary         stipendio minimo dell'offerta {amount, currency}
+#   admission: true        serve l'ammissione a una scuola/università del Paese
+#   funds                  fondi minimi da dimostrare {amount, currency}
+#   no_dependants: true    niente figli a carico al seguito
+# scope: country (default: vale in tutto il Paese) | place (solo nella città della scuola o del
+#        datore di lavoro, presa dal profilo: admissions/job_offers/held con `city`)
+# allows.work: full | limited | on_campus | none   (+ `work_limits`: testo spiegato all'utente)
+# certainty: certain (diritto) | likely (se hai i requisiti di solito lo ottieni)
+#            | lottery (estrazione o quota: serve `selection_probability`, entra nel Monte Carlo)
+
+# Cambi per confrontare i fondi del profilo (in EUR) con quelli richiesti. Approssimati: solo per
+# capire se si è vicini alla soglia, la decisione vera la prende l'ufficio visti.
+fx_to_eur:
+  as_of: "2026-10"
+  EUR: 1.0
+  AUD: 0.57
+  NZD: 0.52
+  CAD: 0.63
+  USD: 0.86
+  GBP: 1.16
+
+groups:
+  EU: [AUT, BEL, BGR, HRV, CYP, CZE, DNK, EST, FIN, FRA, DEU, GRC, HUN, IRL, ITA, LVA, LTU, LUX,
+       MLT, NLD, POL, PRT, ROU, SVK, SVN, ESP, SWE]
+  EEA_CH: [ISL, LIE, NOR, CHE]
+
+pathways:
+  eu_free_movement:
+    label: Libera circolazione UE/SEE/Svizzera
+    citizenships: [EU, EEA_CH]
+    destinations: [EU, EEA_CH]
+    requirements: {}
+    allows: {live: true, study: true, work: full}
+    duration: illimitata (dopo 3 mesi registrazione della residenza, con lavoro o mezzi propri)
+    certainty: certain
+    official_url: https://europa.eu/youreurope/citizens/residence/residence-rights/index_it.htm
+    verified_on: null
+
+  au_working_holiday_417:
+    label: Working Holiday Australia (subclass 417)
+    citizenships: [ITA]        # la lista vera è più lunga: aggiungere un Paese solo dopo averlo verificato
+    destinations: [AUS]
+    requirements:
+      age_min: 18
+      age_max: 30              # DA VERIFICARE: alcune fonti dicono 35 per l'Italia (come Canada, Francia, Irlanda)
+      funds: {amount: 5000, currency: AUD}
+      no_dependants: true
+    allows: {live: true, study: true, work: full}
+    work_limits: massimo 6 mesi con lo stesso datore di lavoro; studio fino a 4 mesi
+    duration: 12 mesi, rinnovabile per un 2° e 3° anno con lavoro "specified" (es. agricoltura nelle zone regionali)
+    certainty: likely
+    official_url: https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-417
+    verified_on: null
+
+  nz_working_holiday:
+    label: Working Holiday Nuova Zelanda
+    citizenships: [ITA]
+    destinations: [NZL]
+    requirements:
+      age_min: 18
+      age_max: 30
+      funds: {amount: 4200, currency: NZD}
+      no_dependants: true
+    allows: {live: true, study: true, work: full}
+    work_limits: studio fino a 6 mesi
+    duration: 12 mesi
+    certainty: likely
+    official_url: https://www.immigration.govt.nz/new-zealand-visas/visas/visa/italy-working-holiday-visa
+    verified_on: null
+
+  ca_iec_working_holiday:
+    label: Working Holiday Canada (International Experience Canada)
+    citizenships: [ITA]
+    destinations: [CAN]
+    requirements:
+      age_min: 18
+      age_max: 35
+      funds: {amount: 2500, currency: CAD}
+    allows: {live: true, study: true, work: full}
+    work_limits: permesso di lavoro "aperto" (qualsiasi datore)
+    duration: 12 mesi
+    certainty: lottery         # estrazioni da un "pool" con quota annua per Paese
+    selection_probability: 0.5 # DA VERIFICARE: dipende da quota e iscritti dell'anno
+    official_url: https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/iec.html
+    verified_on: null
+
+  us_f1_student:
+    label: Visto studentesco USA (F-1)
+    citizenships: [any]
+    destinations: [USA]
+    scope: place
+    requirements:
+      admission: true          # modulo I-20 da una scuola certificata SEVP
+    allows: {live: true, study: true, work: on_campus}
+    work_limits: >-
+      solo lavoro nel campus, massimo 20 ore a settimana durante i corsi; fuori dal campus solo con
+      CPT (tirocinio legato al corso) o OPT (12 mesi dopo la laurea, 36 per le lauree STEM)
+    duration: per la durata degli studi
+    certainty: likely
+    official_url: https://travel.state.gov/content/travel/en/us-visas/study/student-visa.html
+    verified_on: null
+
+  us_h1b:
+    label: Visto di lavoro qualificato USA (H-1B)
+    citizenships: [any]
+    destinations: [USA]
+    scope: place
+    requirements:
+      degree: bachelor
+      job_offer: true          # è il datore di lavoro che fa domanda
+    allows: {live: true, study: true, work: limited}
+    work_limits: solo per il datore di lavoro che ha fatto domanda
+    duration: 3 anni, rinnovabile fino a 6
+    certainty: lottery
+    selection_probability: 0.25  # DA VERIFICARE: quota di selezionati nelle ultime estrazioni USCIS
+    official_url: https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations
+    verified_on: null
+
+  uk_skilled_worker:
+    label: Skilled Worker visa Regno Unito
+    citizenships: [any]
+    destinations: [GBR]
+    scope: place
+    requirements:
+      job_offer: true          # da un datore di lavoro con licenza di sponsor
+      sponsor_salary: {amount: 41700, currency: GBP}
+    allows: {live: true, study: true, work: limited}
+    work_limits: per il datore di lavoro sponsor (lavoro extra limitato)
+    duration: fino a 5 anni, poi possibile residenza permanente
+    certainty: likely
+    official_url: https://www.gov.uk/skilled-worker-visa
+    verified_on: null

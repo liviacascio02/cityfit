@@ -8,6 +8,7 @@ Belgium: BEL
 Bosnia and Herzegovina: BIH
 Bulgaria: BGR
 Croatia: HRV
+Cyprus: CYP          # nessuna città >=100k in Europa UCDB, serve al gruppo UE di pathways.yaml
 Czechia: CZE
 Denmark: DNK
 Estonia: EST
@@ -22,6 +23,7 @@ Italy: ITA
 Jersey: JEY
 Kosovo: XKX
 Latvia: LVA
+Liechtenstein: LIE   # come Cipro: serve al gruppo SEE di pathways.yaml
 Lithuania: LTU
 Luxembourg: LUX
 Malta: MLT

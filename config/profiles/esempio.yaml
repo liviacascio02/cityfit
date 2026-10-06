@@ -1,0 +1,13 @@
+# Profilo di ESEMPIO (dati inventati) per provare `python -m cityfit.pathways check`.
+# Copialo (es. config/profiles/mio.yaml) e scrivi i tuoi dati: i profili personali non vanno su GitHub.
+citizenships: [ITA]
+birth_date: 2001-03-15
+degree: bachelor              # titolo già ottenuto: none, bachelor, master, phd
+dependants: false             # figli a carico che verrebbero con te
+funds_eur: 6000               # risparmi che puoi dimostrare
+job_offers: []                # es. [{country: GBR, city: London, salary: {amount: 45000, currency: GBP}}]
+admissions: []                # ammissioni a scuola/università, es. [{country: CAN, city: Toronto}]
+held:                         # visti che hai già: valgono anche senza rifare i requisiti
+  - pathway: us_f1_student
+    city: New York City         # l'F-1 vale solo dove c'è la tua scuola (nome come nel database)
+    expires: 2028-05-31
