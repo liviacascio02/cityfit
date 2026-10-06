@@ -193,6 +193,12 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     (nuove anche fuori Europa, es. Butler = periferia di Perth). Con 243 città in più i server
     Overpass rispondono spesso "occupato" (429/504): basta rilanciare `download` dopo qualche
     minuto. Su Windows un clic nella finestra di PowerShell mette in pausa il programma (Esc riprende).
+    Controllo: metro New York 507 (gonfiata da nodi doppi, come Parigi), Chicago 152, Washington 92,
+    Vancouver 53 (credibili); Atlanta 23 (reali ~38: il cerchio non arriva alle stazioni periferiche).
+    Boston, San Francisco e Los Angeles quasi assenti: BART/Green Line sono mappate come treno o
+    tram, non `station=subway`. Ristoranti: in testa Richmond, Wellington, Ottawa ma anche Lubbock e
+    Amarillo, perché il conteggio include i `fast_food` (catene lungo le statali di città-polo
+    regionali). Da valutare: fast food in una variabile separata.
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 
