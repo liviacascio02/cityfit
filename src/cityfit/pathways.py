@@ -307,7 +307,8 @@ def describe(rows: list[dict]) -> list[str]:
             if r["work"] != "full" and r["work_limits"]:
                 extra.append(r["work_limits"])
             if r["places"] is not None:
-                extra.append("vale solo a " + (", ".join(r["places"]) or "(nessuna città indicata)"))
+                extra.append("vale solo a " + ", ".join(r["places"]) if r["places"]
+                             else "vale solo nella città della scuola o del lavoro")
             if r["expires"]:
                 extra.append(f"scade il {r['expires']}")
             if r["closes_on"] and status == "eligible":
