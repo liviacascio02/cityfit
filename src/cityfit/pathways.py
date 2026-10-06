@@ -30,7 +30,9 @@ PROFILE_KEYS = {"citizenships", "birth_date", "degree", "dependants", "funds_eur
 
 # Ordine con cui si sceglie il percorso "migliore" per un Paese.
 STATUS_RANK = {"active": 0, "eligible": 1, "not_eligible": 2}
+SCOPES = {"country", "place"}  # place = vale solo nella città della scuola o del datore di lavoro
 STATUS_LABEL = {"citizen": "nel tuo Paese", "active": "visto già posseduto", "eligible": "requisiti soddisfatti",
+                "other_city": "percorso valido solo in un'altra città",
                 "not_eligible": "requisiti mancanti", "unknown": "non lo sappiamo ancora"}
 
 
@@ -79,6 +81,8 @@ def check_config(cfg: dict, countries: set[str] | None = None) -> None:
             errors.append(f"{pid}: age_min maggiore di age_max")
         if p.get("allows", {}).get("work") not in WORK:
             errors.append(f"{pid}: allows.work deve essere uno di {sorted(WORK)}")
+        if p.get("scope", "country") not in SCOPES:
+            errors.append(f"{pid}: scope deve essere country o place")
         if p.get("certainty") == "lottery":
             prob = p.get("selection_probability")
             if not isinstance(prob, (int, float)) or not 0 < prob < 1:
@@ -96,7 +100,19 @@ def load_profile(path: Path) -> dict:
         raise ValidationError(f"profilo: campi sconosciuti {sorted(unknown)} (ammessi: {sorted(PROFILE_KEYS)})")
     if not profile.get("citizenships"):
         raise ValidationError("profilo: serve almeno una cittadinanza")
+    check_places(profile)
     return profile
+
+
+def check_places(profile: dict) -> None:
+    """Scuole e offerte di lavoro valgono in una città precisa: senza città non sappiamo dove."""
+    errors = []
+    for key in ("admissions", "job_offers"):
+        for e in profile.get(key) or []:
+            if not isinstance(e, dict) or not e.get("country") or not e.get("city"):
+                errors.append(f"{key}: ogni voce vuole country e city, es. {{country: USA, city: New York City}} (trovato {e!r})")
+    if errors:
+        raise ValidationError("profilo:\n  " + "\n  ".join(errors))
 
 
 # ---------------------------------------------------------------- valutazione
@@ -138,7 +154,7 @@ def missing_requirements(req: dict, profile: dict, country: str, fx: dict, today
         if not salaries or max(salaries) < to_eur(req["sponsor_salary"], fx):
             s = req["sponsor_salary"]
             missing.append(f"stipendio dell'offerta almeno {s['amount']:,} {s['currency']}")
-    if req.get("admission") and country not in profile.get("admissions", []):
+    if req.get("admission") and not [a for a in profile.get("admissions", []) if a["country"] == country]:
         missing.append("serve l'ammissione a una scuola o università del Paese")
     if "funds" in req and profile.get("funds_eur", 0) < to_eur(req["funds"], fx):
         f = req["funds"]
@@ -153,10 +169,14 @@ def evaluate(profile: dict, cfg: dict, today: date | None = None) -> list[dict]:
     today = today or date.today()
     groups, fx = cfg.get("groups", {}), cfg["fx_to_eur"]
     citizenships = set(profile["citizenships"])
+    check_places(profile)
     held = {h["pathway"]: h for h in profile.get("held", [])}
     unknown_held = set(held) - set(cfg["pathways"])
     if unknown_held:
         raise ValidationError(f"profilo: visti posseduti non presenti in pathways.yaml: {sorted(unknown_held)}")
+    no_city = [pid for pid, h in held.items() if cfg["pathways"][pid].get("scope") == "place" and not h.get("city")]
+    if no_city:
+        raise ValidationError(f"profilo: per i visti legati a una città serve `city` (es. la città della scuola): {no_city}")
 
     rows = []
     for pid, p in cfg["pathways"].items():
@@ -171,10 +191,15 @@ def evaluate(profile: dict, cfg: dict, today: date | None = None) -> list[dict]:
                    "certainty": p["certainty"], "work": p["allows"]["work"],
                    "work_limits": p.get("work_limits"), "duration": p.get("duration"),
                    "probability": p.get("selection_probability", CERTAINTY.get(p["certainty"])),
-                   "verified": p.get("verified_on") is not None, "closes_on": None, "expires": None}
+                   "verified": p.get("verified_on") is not None, "closes_on": None, "expires": None,
+                   "places": None}
             h = held.get(pid)
+            if p.get("scope") == "place":
+                row["places"] = places_for(req, profile, country)
             if h and (h.get("expires") is None or h["expires"] >= today):
                 row.update(status="active", probability=1.0, expires=h.get("expires"))
+                if row["places"] is not None:
+                    row["places"] = [h["city"]]
             else:
                 row["missing"] = missing_requirements(req, profile, country, fx, today)
                 if h:
@@ -184,6 +209,16 @@ def evaluate(profile: dict, cfg: dict, today: date | None = None) -> list[dict]:
                     row["closes_on"] = _birthday(profile["birth_date"], req["age_max"] + 1)
             rows.append(row)
     return rows
+
+
+def places_for(req: dict, profile: dict, country: str) -> list[str]:
+    """Città dove vale un percorso legato al luogo: quelle della scuola o delle offerte di lavoro."""
+    out = []
+    if req.get("admission"):
+        out += [a["city"] for a in profile.get("admissions", []) if a["country"] == country]
+    if req.get("job_offer"):
+        out += [o["city"] for o in profile.get("job_offers", []) if o["country"] == country]
+    return out
 
 
 def best_by_country(rows: list[dict]) -> dict[str, dict]:
@@ -196,16 +231,55 @@ def best_by_country(rows: list[dict]) -> dict[str, dict]:
     return {c: r for c, (_, r) in best.items()}
 
 
-def city_access(con, best: dict[str, dict], citizenships: list[str]):
-    """Tabella città -> stato di accesso. Le città in Paesi senza percorso escono come 'unknown'."""
+def resolve_places(cities, rows: list[dict]) -> None:
+    """Trasforma le città scritte nel profilo (id o nome) in city_id; si ferma se una non esiste."""
+    errors = []
+    for r in rows:
+        if not r["places"]:
+            continue
+        here = cities[cities["country_iso3"] == r["country"]]
+        ids = []
+        for place in r["places"]:
+            key = str(place).strip().lower()
+            match = here[(here["city_id"] == key) | (here["name"].str.lower() == key)
+                         | (here["name_ascii"].str.lower() == key)]
+            if match.empty:
+                errors.append(f"{r['label']}: città '{place}' non trovata in {r['country']}")
+            ids += list(match["city_id"])
+        r["place_ids"] = set(ids)
+    if errors:
+        raise ValidationError("profilo:\n  " + "\n  ".join(errors)
+                              + "\n  (usa il nome come nel database, es. 'New York City', o il city_id)")
+
+
+def city_access(con, rows: list[dict], citizenships: list[str]):
+    """Tabella città -> stato di accesso e percorso migliore.
+
+    Un percorso legato al luogo (F-1, offerta di lavoro) vale solo nelle sue città: nelle altre città
+    dello stesso Paese l'esito è 'other_city'. Paese senza percorsi = 'unknown'."""
     import pandas as pd
 
-    def status_of(c):
-        return "citizen" if c in citizenships else best[c]["status"] if c in best else "unknown"
+    cities = con.execute("SELECT city_id, name, name_ascii, country_iso3 FROM cities").df()
+    resolve_places(cities, rows)
+    by_country: dict[str, list[dict]] = {}
+    for r in rows:
+        by_country.setdefault(r["country"], []).append(r)
 
-    cities = con.execute("SELECT city_id, name, country_iso3 FROM cities").df()
-    status = cities["country_iso3"].map(status_of)
-    pathway = cities["country_iso3"].map(lambda c: best[c]["pathway"] if c in best else None)
+    status, pathway = [], []
+    for c in cities.itertuples():
+        options = by_country.get(c.country_iso3, [])
+        # un percorso con requisiti mancanti vale ovunque come "prossimo passo" (es. un'offerta in questa città)
+        valid_here = [r for r in options if r["places"] is None or r["status"] == "not_eligible"
+                      or c.city_id in r.get("place_ids", set())]
+        best = best_by_country(valid_here).get(c.country_iso3)
+        if c.country_iso3 in citizenships:
+            status.append("citizen"), pathway.append(None)
+        elif best:
+            status.append(best["status"]), pathway.append(best["pathway"])
+        elif options:
+            status.append("other_city"), pathway.append(options[0]["pathway"])
+        else:
+            status.append("unknown"), pathway.append(None)
     return pd.DataFrame({"city_id": cities["city_id"], "name": cities["name"],
                          "country_iso3": cities["country_iso3"], "status": status, "pathway": pathway})
 
@@ -232,6 +306,8 @@ def describe(rows: list[dict]) -> list[str]:
                 extra.append(f"estrazione, ~{r['probability']:.0%} di probabilità")
             if r["work"] != "full" and r["work_limits"]:
                 extra.append(r["work_limits"])
+            if r["places"] is not None:
+                extra.append("vale solo a " + (", ".join(r["places"]) or "(nessuna città indicata)"))
             if r["expires"]:
                 extra.append(f"scade il {r['expires']}")
             if r["closes_on"] and status == "eligible":
@@ -274,10 +350,14 @@ def main(argv: list[str] | None = None) -> int:
         import duckdb
 
         with duckdb.connect(str(args.db), read_only=True) as con:
-            access = city_access(con, best_by_country(rows), profile["citizenships"])
+            try:
+                access = city_access(con, rows, profile["citizenships"])
+            except ValidationError as e:
+                print(f"ERRORE: {e}", file=sys.stderr)
+                return 1
         counts = access["status"].value_counts()
         print(f"\nCittà nel database: {len(access)}")
-        for s in ("citizen", "active", "eligible", "not_eligible", "unknown"):
+        for s in ("citizen", "active", "eligible", "not_eligible", "other_city", "unknown"):
             print(f"  {STATUS_LABEL[s]}: {int(counts.get(s, 0))}")
         unknown = access[access["status"] == "unknown"]["country_iso3"].value_counts()
         if len(unknown):

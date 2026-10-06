@@ -203,7 +203,7 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     tram, non `station=subway`. Ristoranti: in testa Richmond, Wellington, Ottawa ma anche Lubbock e
     Amarillo, perché il conteggio include i `fast_food` (catene lungo le statali di città-polo
     regionali). Da valutare: fast food in una variabile separata.
-- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 11 test.
+- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 14 test.
   7 percorsi in BOZZA, tutti con `verified_on: null` (i siti governativi sono bloccati dalla sessione
   cloud: vanno controllati da Livia sul sito ufficiale): libera circolazione UE/SEE/CH, Working Holiday
   Australia 417, Nuova Zelanda, Canada IEC (lotteria), F-1 e H-1B (lotteria) USA, Skilled Worker UK.
@@ -213,6 +213,12 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   ancora" (Paese senza percorsi scritti). Per i percorsi con limite d'età calcola quando si chiude la
   finestra (base per l'idea "percorso nel tempo"). Cambi valuta approssimati in `fx_to_eur`.
   Cipro e Liechtenstein aggiunti a `countries.yaml` per completare i gruppi UE/SEE.
+  Provato da Livia sul DB vero (06/10/2026, profilo di esempio): 37 in Italia, 332 con requisiti,
+  77 Regno Unito senza offerta, 199 "non lo sappiamo" (Russia 131, Ucraina 37, Bielorussia 11, Balcani
+  fuori UE, Pacifico). Poi aggiunto `scope: place` (F-1, H-1B, Skilled Worker): il visto vale solo
+  nella città della scuola/del datore di lavoro (`city` in held/admissions/job_offers, nome o city_id,
+  il programma si ferma se non la trova). Prima l'F-1 apriva tutte le 185 città USA.
+  Esito `other_city` = esiste un percorso ma solo per un'altra città. OPT non ancora modellato.
 - Sul PC di Livia il progetto è in `C:\Users\livia\OneDrive\Desktop\CityFit\cityfit`
   (il `.venv` è stato ricreato lì il 27/09/2026 perché quello vecchio puntava a un'altra cartella).
 

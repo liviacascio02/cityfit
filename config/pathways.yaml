@@ -17,6 +17,8 @@
 #   admission: true        serve l'ammissione a una scuola/università del Paese
 #   funds                  fondi minimi da dimostrare {amount, currency}
 #   no_dependants: true    niente figli a carico al seguito
+# scope: country (default: vale in tutto il Paese) | place (solo nella città della scuola o del
+#        datore di lavoro, presa dal profilo: admissions/job_offers/held con `city`)
 # allows.work: full | limited | on_campus | none   (+ `work_limits`: testo spiegato all'utente)
 # certainty: certain (diritto) | likely (se hai i requisiti di solito lo ottieni)
 #            | lottery (estrazione o quota: serve `selection_probability`, entra nel Monte Carlo)
@@ -101,6 +103,7 @@ pathways:
     label: Visto studentesco USA (F-1)
     citizenships: [any]
     destinations: [USA]
+    scope: place
     requirements:
       admission: true          # modulo I-20 da una scuola certificata SEVP
     allows: {live: true, study: true, work: on_campus}
@@ -116,6 +119,7 @@ pathways:
     label: Visto di lavoro qualificato USA (H-1B)
     citizenships: [any]
     destinations: [USA]
+    scope: place
     requirements:
       degree: bachelor
       job_offer: true          # è il datore di lavoro che fa domanda
@@ -131,6 +135,7 @@ pathways:
     label: Skilled Worker visa Regno Unito
     citizenships: [any]
     destinations: [GBR]
+    scope: place
     requirements:
       job_offer: true          # da un datore di lavoro con licenza di sponsor
       sponsor_salary: {amount: 41700, currency: GBP}
