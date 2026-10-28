@@ -7,6 +7,7 @@ dependants: false             # figli a carico che verrebbero con te
 funds_eur: 6000               # risparmi che puoi dimostrare
 job_offers: []                # es. [{country: GBR, city: London, salary: {amount: 45000, currency: GBP}}]
 admissions: []                # ammissioni a scuola/università, es. [{country: CAN, city: Toronto}]
+previous_visas: []            # visti avuti in passato e ora finiti, es. [au_working_holiday_417]
 held:                         # visti che hai già: valgono anche senza rifare i requisiti
   - pathway: us_f1_student
     city: New York City         # l'F-1 vale solo dove c'è la tua scuola (nome come nel database)

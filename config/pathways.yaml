@@ -53,19 +53,27 @@ pathways:
 
   au_working_holiday_417:
     label: Working Holiday Australia (subclass 417)
-    citizenships: [ITA]        # la lista vera è più lunga: aggiungere un Paese solo dopo averlo verificato
+    # Cittadinanze ed età copiate dalla scheda "Eligibility" della pagina ufficiale (28/10/2026).
+    citizenships: [BEL, CAN, CYP, DNK, EST, FIN, FRA, DEU, HKG, IRL, ITA, JPN, KOR, MLT, NLD, NOR,
+                   SWE, TWN, GBR]
     destinations: [AUS]
     requirements:
       age_min: 18
-      age_max: 30              # DA VERIFICARE: alcune fonti dicono 35 per l'Italia (come Canada, Francia, Irlanda)
-      funds: {amount: 5000, currency: AUD}
-      no_dependants: true
+      # "domanda entro la mezzanotte (ora di Canberra) del giorno prima di compiere 31 o 36 anni"
+      age_max_by_citizenship: {BEL: 30, CAN: 35, CYP: 35, DNK: 35, EST: 30, FIN: 35, FRA: 35, DEU: 35,
+                               HKG: 30, IRL: 35, ITA: 35, JPN: 30, KOR: 35, MLT: 30, NLD: 30, NOR: 30,
+                               SWE: 30, TWN: 30, GBR: 35}
+      funds: {amount: 5000, currency: AUD}   # "di solito circa 5.000 AUD", più il biglietto di uscita
+      not_previously: [au_working_holiday_417]  # anche il 462, non ancora scritto come percorso
     allows: {live: true, study: true, work: full}
     work_limits: massimo 6 mesi con lo stesso datore di lavoro; studio fino a 4 mesi
     duration: 12 mesi, rinnovabile per un 2° e 3° anno con lavoro "specified" (es. agricoltura nelle zone regionali)
     certainty: likely
     official_url: https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-417
-    verified_on: null
+    verified_on: 2026-10-28    # scheda Eligibility: cittadinanze, età, fondi, visti precedenti
+    # Non ancora controllati sulla pagina (sono in altre schede). Il vincolo "niente figli al seguito"
+    # è stato tolto finché non lo leggiamo: un requisito sbagliato escluderebbe persone a torto.
+    to_verify: [work_limits, duration, figli al seguito]
 
   nz_working_holiday:
     label: Working Holiday Nuova Zelanda

@@ -45,10 +45,25 @@ def test_closed_by_default_for_uncurated_pairs():
 
 def test_age_window_closes():
     young = by_country(profile())["AUS"]
-    assert young["status"] == "eligible" and young["closes_on"] == date(2032, 3, 15)
+    # Italia: 18-35 per il 417 (pagina ufficiale, 28/10/2026) -> domanda entro il giorno prima dei 36
+    assert young["status"] == "eligible" and young["closes_on"] == date(2037, 3, 15)
     old = by_country(profile(birth_date=date(1990, 1, 1)))["AUS"]
     assert old["status"] == "not_eligible"
     assert any("età massima" in m for m in old["missing"])
+
+
+def test_age_limit_depends_on_citizenship():
+    born_1993 = date(1993, 1, 1)  # 33 anni il 06/10/2026
+    assert by_country(profile(birth_date=born_1993))["AUS"]["status"] == "eligible"          # ITA: 35
+    dutch = by_country(profile(citizenships=["NLD"], birth_date=born_1993))["AUS"]          # NLD: 30
+    assert dutch["status"] == "not_eligible" and "età massima 30" in dutch["missing"][0]
+    # doppia cittadinanza: vale il limite più favorevole
+    assert by_country(profile(citizenships=["NLD", "ITA"], birth_date=born_1993))["AUS"]["status"] == "eligible"
+
+
+def test_working_holiday_only_once():
+    again = by_country(profile(previous_visas=["au_working_holiday_417"]))["AUS"]
+    assert again["status"] == "not_eligible" and "una volta sola" in again["missing"][0]
 
 
 def test_funds_converted_from_profile_eur():
@@ -83,10 +98,12 @@ def test_bad_config_stops():
     bad["pathways"]["us_h1b"]["selection_probability"] = 1.5
     bad["pathways"]["nz_working_holiday"]["requirements"]["shoe_size"] = 40
     bad["pathways"]["uk_skilled_worker"]["destinations"] = ["XXX"]
+    bad["pathways"]["au_working_holiday_417"]["requirements"]["age_max_by_citizenship"]["USA"] = 30
     with pytest.raises(ValidationError) as e:
         check_config(bad)
     msg = str(e.value)
     assert "selection_probability" in msg and "shoe_size" in msg and "XXX" in msg
+    assert "USA, che non è tra le cittadinanze ammesse" in msg
 
 
 def test_unknown_profile_field_and_unknown_held_visa_stop(tmp_path):
