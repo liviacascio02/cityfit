@@ -203,11 +203,22 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     tram, non `station=subway`. Ristoranti: in testa Richmond, Wellington, Ottawa ma anche Lubbock e
     Amarillo, perché il conteggio include i `fast_food` (catene lungo le statali di città-polo
     regionali). Da valutare: fast food in una variabile separata.
-- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 14 test.
+- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 17 test.
   7 percorsi in BOZZA, tutti con `verified_on: null` (i siti governativi sono bloccati dalla sessione
   cloud: vanno controllati da Livia sul sito ufficiale): libera circolazione UE/SEE/CH, Working Holiday
   Australia 417, Nuova Zelanda, Canada IEC (lotteria), F-1 e H-1B (lotteria) USA, Skilled Worker UK.
-  Dubbio aperto: età massima del 417 per gli italiani, 30 o 35 (le fonti non ufficiali non concordano).
+  **417 Australia verificato da Livia il 28/10/2026** (scheda Eligibility della pagina ufficiale):
+  Italia 18–35 (domanda entro il giorno prima dei 36, ora di Canberra), 19 cittadinanze ognuna col
+  suo limite (`age_max_by_citizenship`, con doppia cittadinanza vale il più favorevole), ~5.000 AUD,
+  una volta sola (`not_previously` + `previous_visas` nel profilo). Poi verificata anche la scheda
+  "About this visa": niente figli al seguito, 6 mesi per datore, studio 4 mesi (17 settimane), 12 mesi
+  dal primo ingresso (entrare entro 12 mesi), costo 840 AUD (`cost`), domanda solo da fuori Australia.
+  Secondo/terzo Working Holiday = visti diversi, non ancora scritti. `to_verify` per verifiche parziali.
+  **Nuova Zelanda verificata da Livia il 28/10/2026** (pagina Italia, link corretto
+  immigration.govt.nz/visas/italy-working-holiday-visa/): 18–30, 4.200 NZD + biglietto di uscita, una
+  volta sola, solo lavori temporanei e max 3 mesi per datore, studio 6 mesi, 12 mesi (+3 con lavoro
+  stagionale), da 770 NZD. Famiglia ammessa con visto proprio (quindi niente `no_dependants`).
+  Requisiti senza campo nel profilo (assicurazione, passaporto) vanno in `notes`, mostrate all'utente.
   Il profilo può avere visti già posseduti (`held`, con scadenza): sono "attivi" senza rifare i requisiti.
   Esiti per città: nel tuo Paese / visto posseduto / requisiti soddisfatti / mancanti / "non lo sappiamo
   ancora" (Paese senza percorsi scritti). Per i percorsi con limite d'età calcola quando si chiude la
@@ -263,6 +274,6 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
 5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
 6. Modello gerarchico costi/stipendi per i tier B e C, con validazione leave-one-out.
-7. Percorsi visto: verificare i 7 in bozza, poi aggiungerne altri (Giappone, Corea, Singapore,
+7. Percorsi visto: verificare i 5 ancora in bozza (Australia e Nuova Zelanda fatte), poi aggiungerne altri (Giappone, Corea, Singapore,
    Regno Unito per laureati, Germania per non UE...) e altre cittadinanze.
 8. Quiz, recommender con Monte Carlo, share card.

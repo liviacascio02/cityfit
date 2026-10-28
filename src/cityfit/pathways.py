@@ -20,12 +20,12 @@ from cityfit.ucdb import CONFIG, ROOT, ValidationError
 
 DEFAULT_DB = ROOT / "data" / "cityfit.duckdb"
 
-REQUIREMENTS = {"age_min", "age_max", "degree", "job_offer", "sponsor_salary", "admission", "funds",
+REQUIREMENTS = {"age_min", "age_max", "age_max_by_citizenship", "not_previously", "degree", "job_offer", "sponsor_salary", "admission", "funds",
                 "no_dependants"}
 DEGREES = ["none", "bachelor", "master", "phd"]
 CERTAINTY = {"certain": 1.0, "likely": 0.9}  # lottery: selection_probability del percorso
 WORK = {"full", "limited", "on_campus", "none"}
-PROFILE_KEYS = {"citizenships", "birth_date", "degree", "dependants", "funds_eur", "job_offers",
+PROFILE_KEYS = {"citizenships", "birth_date", "degree", "dependants", "funds_eur", "job_offers", "previous_visas",
                 "admissions", "held"}
 
 # Ordine con cui si sceglie il percorso "migliore" per un Paese.
@@ -75,10 +75,19 @@ def check_config(cfg: dict, countries: set[str] | None = None) -> None:
         for k in ("funds", "sponsor_salary"):
             if k in req and req[k]["currency"] not in fx:
                 errors.append(f"{pid}: valuta {req[k]['currency']} assente da fx_to_eur")
+        if "cost" in p and p["cost"]["currency"] not in fx:
+            errors.append(f"{pid}: valuta del costo {p['cost']['currency']} assente da fx_to_eur")
         if "degree" in req and req["degree"] not in DEGREES:
             errors.append(f"{pid}: titolo di studio sconosciuto {req['degree']}")
         if req.get("age_min", 0) > req.get("age_max", 200):
             errors.append(f"{pid}: age_min maggiore di age_max")
+        by_cit = req.get("age_max_by_citizenship") or {}
+        errors += [f"{pid}: age_max_by_citizenship, Paese sconosciuto {c}" for c in by_cit if c not in countries]
+        allowed = expand(p.get("citizenships", []), groups)
+        errors += [f"{pid}: age_max_by_citizenship per {c}, che non è tra le cittadinanze ammesse"
+                   for c in by_cit if "any" not in p.get("citizenships", []) and c not in allowed]
+        errors += [f"{pid}: not_previously cita un percorso inesistente {x}"
+                   for x in req.get("not_previously", []) if x not in cfg["pathways"]]
         if p.get("allows", {}).get("work") not in WORK:
             errors.append(f"{pid}: allows.work deve essere uno di {sorted(WORK)}")
         if p.get("scope", "country") not in SCOPES:
@@ -131,19 +140,30 @@ def to_eur(money: dict, fx: dict) -> float:
     return money["amount"] * fx[money["currency"]]
 
 
+def age_limit(req: dict, profile: dict) -> int | None:
+    """Età massima per questo profilo: quella della sua cittadinanza più favorevole, se il limite cambia per Paese."""
+    by_cit = req.get("age_max_by_citizenship") or {}
+    limits = [by_cit[c] for c in profile["citizenships"] if c in by_cit]
+    return max(limits) if limits else req.get("age_max")
+
+
 def missing_requirements(req: dict, profile: dict, country: str, fx: dict, today: date) -> list[str]:
     """Requisiti che il profilo non soddisfa, spiegati in italiano. Lista vuota = idoneo."""
     missing = []
     birth = profile.get("birth_date")
-    if "age_min" in req or "age_max" in req:
+    age_max = age_limit(req, profile)
+    if "age_min" in req or age_max is not None:
         if birth is None:
             missing.append("serve la data di nascita")
         else:
             age = age_on(birth, today)
             if age < req.get("age_min", 0):
                 missing.append(f"età minima {req['age_min']} (hai {age} anni)")
-            if age > req.get("age_max", 200):
-                missing.append(f"età massima {req['age_max']} (hai {age} anni)")
+            if age_max is not None and age > age_max:
+                missing.append(f"età massima {age_max} (hai {age} anni)")
+    done_before = set(req.get("not_previously", [])) & set(profile.get("previous_visas", []))
+    if done_before:
+        missing.append(f"si può avere una volta sola: l'hai già avuto ({', '.join(sorted(done_before))})")
     if "degree" in req and DEGREES.index(profile.get("degree", "none")) < DEGREES.index(req["degree"]):
         missing.append(f"serve almeno il titolo '{req['degree']}'")
     offers = [o for o in profile.get("job_offers", []) if o["country"] == country]
@@ -192,7 +212,7 @@ def evaluate(profile: dict, cfg: dict, today: date | None = None) -> list[dict]:
                    "work_limits": p.get("work_limits"), "duration": p.get("duration"),
                    "probability": p.get("selection_probability", CERTAINTY.get(p["certainty"])),
                    "verified": p.get("verified_on") is not None, "closes_on": None, "expires": None,
-                   "places": None}
+                   "places": None, "to_verify": p.get("to_verify") or [], "cost": p.get("cost"), "notes": p.get("notes")}
             h = held.get(pid)
             if p.get("scope") == "place":
                 row["places"] = places_for(req, profile, country)
@@ -205,8 +225,8 @@ def evaluate(profile: dict, cfg: dict, today: date | None = None) -> list[dict]:
                 if h:
                     row["missing"].insert(0, f"il tuo visto è scaduto il {h['expires']}")
                 row["status"] = "eligible" if not row["missing"] else "not_eligible"
-                if "age_max" in req and profile.get("birth_date"):
-                    row["closes_on"] = _birthday(profile["birth_date"], req["age_max"] + 1)
+                if age_limit(req, profile) is not None and profile.get("birth_date"):
+                    row["closes_on"] = _birthday(profile["birth_date"], age_limit(req, profile) + 1)
             rows.append(row)
     return rows
 
@@ -307,13 +327,20 @@ def describe(rows: list[dict]) -> list[str]:
             if r["work"] != "full" and r["work_limits"]:
                 extra.append(r["work_limits"])
             if r["places"] is not None:
-                extra.append("vale solo a " + (", ".join(r["places"]) or "(nessuna città indicata)"))
+                extra.append("vale solo a " + ", ".join(r["places"]) if r["places"]
+                             else "vale solo nella città della scuola o del lavoro")
+            if r["notes"] and status != "active":
+                extra.append(r["notes"])
+            if r["cost"] and status != "active":
+                extra.append(f"costo della domanda {r['cost']['amount']:,} {r['cost']['currency']}")
             if r["expires"]:
                 extra.append(f"scade il {r['expires']}")
             if r["closes_on"] and status == "eligible":
                 extra.append(f"finestra d'età aperta fino al {r['closes_on']:%d/%m/%Y}")
             if not r["verified"]:
                 extra.append("DA VERIFICARE sul sito ufficiale")
+            elif r["to_verify"]:
+                extra.append("ancora da verificare: " + ", ".join(r["to_verify"]))
             lines.append(f"  {where}: {r['label']}" + (f" — {'; '.join(extra)}" if extra else ""))
             for m in missing:
                 lines.append(f"      manca: {m}")

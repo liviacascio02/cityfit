@@ -17,6 +17,9 @@
 #   admission: true        serve l'ammissione a una scuola/università del Paese
 #   funds                  fondi minimi da dimostrare {amount, currency}
 #   no_dependants: true    niente figli a carico al seguito
+#   not_previously         percorsi che si possono avere una volta sola (profilo: previous_visas)
+#   age_max_by_citizenship età massima diversa per cittadinanza, es. {ITA: 35, NLD: 30}
+# cost: {amount, currency}  costo della domanda. to_verify: parti non ancora controllate
 # scope: country (default: vale in tutto il Paese) | place (solo nella città della scuola o del
 #        datore di lavoro, presa dal profilo: admissions/job_offers/held con `city`)
 # allows.work: full | limited | on_campus | none   (+ `work_limits`: testo spiegato all'utente)
@@ -53,35 +56,59 @@ pathways:
 
   au_working_holiday_417:
     label: Working Holiday Australia (subclass 417)
-    citizenships: [ITA]        # la lista vera è più lunga: aggiungere un Paese solo dopo averlo verificato
+    # Cittadinanze ed età copiate dalla scheda "Eligibility" della pagina ufficiale (28/10/2026).
+    citizenships: [BEL, CAN, CYP, DNK, EST, FIN, FRA, DEU, HKG, IRL, ITA, JPN, KOR, MLT, NLD, NOR,
+                   SWE, TWN, GBR]
     destinations: [AUS]
     requirements:
       age_min: 18
-      age_max: 30              # DA VERIFICARE: alcune fonti dicono 35 per l'Italia (come Canada, Francia, Irlanda)
-      funds: {amount: 5000, currency: AUD}
-      no_dependants: true
+      # "domanda entro la mezzanotte (ora di Canberra) del giorno prima di compiere 31 o 36 anni"
+      age_max_by_citizenship: {BEL: 30, CAN: 35, CYP: 35, DNK: 35, EST: 30, FIN: 35, FRA: 35, DEU: 35,
+                               HKG: 30, IRL: 35, ITA: 35, JPN: 30, KOR: 35, MLT: 30, NLD: 30, NOR: 30,
+                               SWE: 30, TWN: 30, GBR: 35}
+      funds: {amount: 5000, currency: AUD}   # "di solito circa 5.000 AUD", più il biglietto di uscita
+      not_previously: [au_working_holiday_417]  # anche il 462, non ancora scritto come percorso
+      no_dependants: true      # "non puoi essere accompagnato da figli a carico"
     allows: {live: true, study: true, work: full}
-    work_limits: massimo 6 mesi con lo stesso datore di lavoro; studio fino a 4 mesi
-    duration: 12 mesi, rinnovabile per un 2° e 3° anno con lavoro "specified" (es. agricoltura nelle zone regionali)
+    work_limits: >-
+      qualsiasi lavoro, ma di solito massimo 6 mesi con lo stesso datore di lavoro; studio fino a
+      4 mesi (17 settimane)
+    duration: >-
+      12 mesi dal primo ingresso, entrando entro 12 mesi dal rilascio (non prorogabile); con 3 mesi
+      di lavoro "specified" si può chiedere un secondo Working Holiday
+    cost: {amount: 840, currency: AUD}   # più eventuali visite mediche, certificato penale, biometria
     certainty: likely
     official_url: https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-417
-    verified_on: null
+    # Verificato da Livia il 28/10/2026 sulla pagina del primo Working Holiday (schede Eligibility e
+    # About this visa). Il secondo e terzo Working Holiday sono visti diversi, non ancora scritti.
+    # Altre regole della pagina: domanda solo da fuori dall'Australia; niente familiari nella domanda.
+    verified_on: 2026-10-28
 
   nz_working_holiday:
     label: Working Holiday Nuova Zelanda
-    citizenships: [ITA]
+    citizenships: [ITA]        # pagina specifica per l'Italia; gli altri Paesi hanno pagine (e regole) proprie
     destinations: [NZL]
     requirements:
       age_min: 18
       age_max: 30
-      funds: {amount: 4200, currency: NZD}
-      no_dependants: true
+      funds: {amount: 4200, currency: NZD}   # più il biglietto di uscita (o i soldi per comprarlo)
+      not_previously: [nz_working_holiday]   # "anche se non l'hai usato"
+    # Niente `no_dependants`: partner e figli possono venire, ma con un visto proprio.
     allows: {live: true, study: true, work: full}
-    work_limits: studio fino a 6 mesi
-    duration: 12 mesi
+    work_limits: >-
+      solo lavori temporanei (niente lavoro fisso né attività in proprio), massimo 3 mesi con lo
+      stesso datore; studio o formazione fino a 6 mesi in tutto
+    duration: >-
+      fino a 12 mesi; entrare entro 12 mesi dal rilascio (non si rinvia né si annulla, altrimenti è
+      perso); +3 mesi con 3 mesi di lavoro stagionale in vigneti/frutteti (Working Holiday Extension)
+    cost: {amount: 770, currency: NZD}       # "da 770 NZD"
     certainty: likely
-    official_url: https://www.immigration.govt.nz/new-zealand-visas/visas/visa/italy-working-holiday-visa
-    verified_on: null
+    official_url: https://www.immigration.govt.nz/visas/italy-working-holiday-visa/
+    # Verificato da Livia il 28/10/2026 sulla pagina completa. Altri requisiti senza un campo nel
+    # profilo, da mostrare come promemoria: assicurazione sanitaria completa per tutto il soggiorno,
+    # passaporto valido 3 mesi oltre la scadenza del visto, salute e buona condotta.
+    verified_on: 2026-10-28
+    notes: assicurazione sanitaria completa obbligatoria; passaporto valido almeno 3 mesi oltre il visto
 
   ca_iec_working_holiday:
     label: Working Holiday Canada (International Experience Canada)
