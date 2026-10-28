@@ -214,6 +214,11 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   "About this visa": niente figli al seguito, 6 mesi per datore, studio 4 mesi (17 settimane), 12 mesi
   dal primo ingresso (entrare entro 12 mesi), costo 840 AUD (`cost`), domanda solo da fuori Australia.
   Secondo/terzo Working Holiday = visti diversi, non ancora scritti. `to_verify` per verifiche parziali.
+  **Nuova Zelanda verificata da Livia il 28/10/2026** (pagina Italia, link corretto
+  immigration.govt.nz/visas/italy-working-holiday-visa/): 18–30, 4.200 NZD + biglietto di uscita, una
+  volta sola, solo lavori temporanei e max 3 mesi per datore, studio 6 mesi, 12 mesi (+3 con lavoro
+  stagionale), da 770 NZD. Famiglia ammessa con visto proprio (quindi niente `no_dependants`).
+  Requisiti senza campo nel profilo (assicurazione, passaporto) vanno in `notes`, mostrate all'utente.
   Il profilo può avere visti già posseduti (`held`, con scadenza): sono "attivi" senza rifare i requisiti.
   Esiti per città: nel tuo Paese / visto posseduto / requisiti soddisfatti / mancanti / "non lo sappiamo
   ancora" (Paese senza percorsi scritti). Per i percorsi con limite d'età calcola quando si chiude la
@@ -269,6 +274,6 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
 5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
 6. Modello gerarchico costi/stipendi per i tier B e C, con validazione leave-one-out.
-7. Percorsi visto: verificare i 6 ancora in bozza (Australia fatta), poi aggiungerne altri (Giappone, Corea, Singapore,
+7. Percorsi visto: verificare i 5 ancora in bozza (Australia e Nuova Zelanda fatte), poi aggiungerne altri (Giappone, Corea, Singapore,
    Regno Unito per laureati, Germania per non UE...) e altre cittadinanze.
 8. Quiz, recommender con Monte Carlo, share card.

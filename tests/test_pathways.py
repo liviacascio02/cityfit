@@ -64,11 +64,15 @@ def test_age_limit_depends_on_citizenship():
 def test_no_dependent_children_on_working_holiday():
     family = by_country(profile(dependants=True))["AUS"]
     assert family["status"] == "not_eligible" and "figli" in family["missing"][0]
+    # in Nuova Zelanda invece la famiglia può venire con un visto proprio
+    assert by_country(profile(dependants=True))["NZL"]["status"] == "eligible"
 
 
 def test_working_holiday_only_once():
     again = by_country(profile(previous_visas=["au_working_holiday_417"]))["AUS"]
     assert again["status"] == "not_eligible" and "una volta sola" in again["missing"][0]
+    assert by_country(profile(previous_visas=["au_working_holiday_417"]))["NZL"]["status"] == "eligible"
+    assert by_country(profile(previous_visas=["nz_working_holiday"]))["NZL"]["status"] == "not_eligible"
 
 
 def test_funds_converted_from_profile_eur():

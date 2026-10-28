@@ -212,7 +212,7 @@ def evaluate(profile: dict, cfg: dict, today: date | None = None) -> list[dict]:
                    "work_limits": p.get("work_limits"), "duration": p.get("duration"),
                    "probability": p.get("selection_probability", CERTAINTY.get(p["certainty"])),
                    "verified": p.get("verified_on") is not None, "closes_on": None, "expires": None,
-                   "places": None, "to_verify": p.get("to_verify") or [], "cost": p.get("cost")}
+                   "places": None, "to_verify": p.get("to_verify") or [], "cost": p.get("cost"), "notes": p.get("notes")}
             h = held.get(pid)
             if p.get("scope") == "place":
                 row["places"] = places_for(req, profile, country)
@@ -329,6 +329,8 @@ def describe(rows: list[dict]) -> list[str]:
             if r["places"] is not None:
                 extra.append("vale solo a " + ", ".join(r["places"]) if r["places"]
                              else "vale solo nella città della scuola o del lavoro")
+            if r["notes"] and status != "active":
+                extra.append(r["notes"])
             if r["cost"] and status != "active":
                 extra.append(f"costo della domanda {r['cost']['amount']:,} {r['cost']['currency']}")
             if r["expires"]:

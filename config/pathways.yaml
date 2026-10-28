@@ -86,19 +86,29 @@ pathways:
 
   nz_working_holiday:
     label: Working Holiday Nuova Zelanda
-    citizenships: [ITA]
+    citizenships: [ITA]        # pagina specifica per l'Italia; gli altri Paesi hanno pagine (e regole) proprie
     destinations: [NZL]
     requirements:
       age_min: 18
       age_max: 30
-      funds: {amount: 4200, currency: NZD}
-      no_dependants: true
+      funds: {amount: 4200, currency: NZD}   # più il biglietto di uscita (o i soldi per comprarlo)
+      not_previously: [nz_working_holiday]   # "anche se non l'hai usato"
+    # Niente `no_dependants`: partner e figli possono venire, ma con un visto proprio.
     allows: {live: true, study: true, work: full}
-    work_limits: studio fino a 6 mesi
-    duration: 12 mesi
+    work_limits: >-
+      solo lavori temporanei (niente lavoro fisso né attività in proprio), massimo 3 mesi con lo
+      stesso datore; studio o formazione fino a 6 mesi in tutto
+    duration: >-
+      fino a 12 mesi; entrare entro 12 mesi dal rilascio (non si rinvia né si annulla, altrimenti è
+      perso); +3 mesi con 3 mesi di lavoro stagionale in vigneti/frutteti (Working Holiday Extension)
+    cost: {amount: 770, currency: NZD}       # "da 770 NZD"
     certainty: likely
     official_url: https://www.immigration.govt.nz/visas/italy-working-holiday-visa/
-    verified_on: null
+    # Verificato da Livia il 28/10/2026 sulla pagina completa. Altri requisiti senza un campo nel
+    # profilo, da mostrare come promemoria: assicurazione sanitaria completa per tutto il soggiorno,
+    # passaporto valido 3 mesi oltre la scadenza del visto, salute e buona condotta.
+    verified_on: 2026-10-28
+    notes: assicurazione sanitaria completa obbligatoria; passaporto valido almeno 3 mesi oltre il visto
 
   ca_iec_working_holiday:
     label: Working Holiday Canada (International Experience Canada)
