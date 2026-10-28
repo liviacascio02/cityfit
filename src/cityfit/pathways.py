@@ -75,6 +75,8 @@ def check_config(cfg: dict, countries: set[str] | None = None) -> None:
         for k in ("funds", "sponsor_salary"):
             if k in req and req[k]["currency"] not in fx:
                 errors.append(f"{pid}: valuta {req[k]['currency']} assente da fx_to_eur")
+        if "cost" in p and p["cost"]["currency"] not in fx:
+            errors.append(f"{pid}: valuta del costo {p['cost']['currency']} assente da fx_to_eur")
         if "degree" in req and req["degree"] not in DEGREES:
             errors.append(f"{pid}: titolo di studio sconosciuto {req['degree']}")
         if req.get("age_min", 0) > req.get("age_max", 200):
@@ -210,7 +212,7 @@ def evaluate(profile: dict, cfg: dict, today: date | None = None) -> list[dict]:
                    "work_limits": p.get("work_limits"), "duration": p.get("duration"),
                    "probability": p.get("selection_probability", CERTAINTY.get(p["certainty"])),
                    "verified": p.get("verified_on") is not None, "closes_on": None, "expires": None,
-                   "places": None, "to_verify": p.get("to_verify") or []}
+                   "places": None, "to_verify": p.get("to_verify") or [], "cost": p.get("cost")}
             h = held.get(pid)
             if p.get("scope") == "place":
                 row["places"] = places_for(req, profile, country)
@@ -327,6 +329,8 @@ def describe(rows: list[dict]) -> list[str]:
             if r["places"] is not None:
                 extra.append("vale solo a " + ", ".join(r["places"]) if r["places"]
                              else "vale solo nella città della scuola o del lavoro")
+            if r["cost"] and status != "active":
+                extra.append(f"costo della domanda {r['cost']['amount']:,} {r['cost']['currency']}")
             if r["expires"]:
                 extra.append(f"scade il {r['expires']}")
             if r["closes_on"] and status == "eligible":

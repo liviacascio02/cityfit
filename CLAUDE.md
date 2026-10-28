@@ -203,15 +203,17 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     tram, non `station=subway`. Ristoranti: in testa Richmond, Wellington, Ottawa ma anche Lubbock e
     Amarillo, perché il conteggio include i `fast_food` (catene lungo le statali di città-polo
     regionali). Da valutare: fast food in una variabile separata.
-- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 16 test.
+- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 17 test.
   7 percorsi in BOZZA, tutti con `verified_on: null` (i siti governativi sono bloccati dalla sessione
   cloud: vanno controllati da Livia sul sito ufficiale): libera circolazione UE/SEE/CH, Working Holiday
   Australia 417, Nuova Zelanda, Canada IEC (lotteria), F-1 e H-1B (lotteria) USA, Skilled Worker UK.
   **417 Australia verificato da Livia il 28/10/2026** (scheda Eligibility della pagina ufficiale):
   Italia 18–35 (domanda entro il giorno prima dei 36, ora di Canberra), 19 cittadinanze ognuna col
   suo limite (`age_max_by_citizenship`, con doppia cittadinanza vale il più favorevole), ~5.000 AUD,
-  una volta sola (`not_previously` + `previous_visas` nel profilo). Tolto "niente figli al seguito"
-  finché non lo leggiamo; `to_verify` elenca le parti ancora da controllare (limiti di lavoro, durata).
+  una volta sola (`not_previously` + `previous_visas` nel profilo). Poi verificata anche la scheda
+  "About this visa": niente figli al seguito, 6 mesi per datore, studio 4 mesi (17 settimane), 12 mesi
+  dal primo ingresso (entrare entro 12 mesi), costo 840 AUD (`cost`), domanda solo da fuori Australia.
+  Secondo/terzo Working Holiday = visti diversi, non ancora scritti. `to_verify` per verifiche parziali.
   Il profilo può avere visti già posseduti (`held`, con scadenza): sono "attivi" senza rifare i requisiti.
   Esiti per città: nel tuo Paese / visto posseduto / requisiti soddisfatti / mancanti / "non lo sappiamo
   ancora" (Paese senza percorsi scritti). Per i percorsi con limite d'età calcola quando si chiude la

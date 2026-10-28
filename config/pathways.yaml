@@ -17,6 +17,9 @@
 #   admission: true        serve l'ammissione a una scuola/università del Paese
 #   funds                  fondi minimi da dimostrare {amount, currency}
 #   no_dependants: true    niente figli a carico al seguito
+#   not_previously         percorsi che si possono avere una volta sola (profilo: previous_visas)
+#   age_max_by_citizenship età massima diversa per cittadinanza, es. {ITA: 35, NLD: 30}
+# cost: {amount, currency}  costo della domanda. to_verify: parti non ancora controllate
 # scope: country (default: vale in tutto il Paese) | place (solo nella città della scuola o del
 #        datore di lavoro, presa dal profilo: admissions/job_offers/held con `city`)
 # allows.work: full | limited | on_campus | none   (+ `work_limits`: testo spiegato all'utente)
@@ -65,15 +68,21 @@ pathways:
                                SWE: 30, TWN: 30, GBR: 35}
       funds: {amount: 5000, currency: AUD}   # "di solito circa 5.000 AUD", più il biglietto di uscita
       not_previously: [au_working_holiday_417]  # anche il 462, non ancora scritto come percorso
+      no_dependants: true      # "non puoi essere accompagnato da figli a carico"
     allows: {live: true, study: true, work: full}
-    work_limits: massimo 6 mesi con lo stesso datore di lavoro; studio fino a 4 mesi
-    duration: 12 mesi, rinnovabile per un 2° e 3° anno con lavoro "specified" (es. agricoltura nelle zone regionali)
+    work_limits: >-
+      qualsiasi lavoro, ma di solito massimo 6 mesi con lo stesso datore di lavoro; studio fino a
+      4 mesi (17 settimane)
+    duration: >-
+      12 mesi dal primo ingresso, entrando entro 12 mesi dal rilascio (non prorogabile); con 3 mesi
+      di lavoro "specified" si può chiedere un secondo Working Holiday
+    cost: {amount: 840, currency: AUD}   # più eventuali visite mediche, certificato penale, biometria
     certainty: likely
     official_url: https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-417
-    verified_on: 2026-10-28    # scheda Eligibility: cittadinanze, età, fondi, visti precedenti
-    # Non ancora controllati sulla pagina (sono in altre schede). Il vincolo "niente figli al seguito"
-    # è stato tolto finché non lo leggiamo: un requisito sbagliato escluderebbe persone a torto.
-    to_verify: [work_limits, duration, figli al seguito]
+    # Verificato da Livia il 28/10/2026 sulla pagina del primo Working Holiday (schede Eligibility e
+    # About this visa). Il secondo e terzo Working Holiday sono visti diversi, non ancora scritti.
+    # Altre regole della pagina: domanda solo da fuori dall'Australia; niente familiari nella domanda.
+    verified_on: 2026-10-28
 
   nz_working_holiday:
     label: Working Holiday Nuova Zelanda

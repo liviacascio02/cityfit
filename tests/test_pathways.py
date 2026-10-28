@@ -61,6 +61,11 @@ def test_age_limit_depends_on_citizenship():
     assert by_country(profile(citizenships=["NLD", "ITA"], birth_date=born_1993))["AUS"]["status"] == "eligible"
 
 
+def test_no_dependent_children_on_working_holiday():
+    family = by_country(profile(dependants=True))["AUS"]
+    assert family["status"] == "not_eligible" and "figli" in family["missing"][0]
+
+
 def test_working_holiday_only_once():
     again = by_country(profile(previous_visas=["au_working_holiday_417"]))["AUS"]
     assert again["status"] == "not_eligible" and "una volta sola" in again["missing"][0]
