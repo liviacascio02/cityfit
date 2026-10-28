@@ -203,7 +203,7 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
     tram, non `station=subway`. Ristoranti: in testa Richmond, Wellington, Ottawa ma anche Lubbock e
     Amarillo, perché il conteggio include i `fast_food` (catene lungo le statali di città-polo
     regionali). Da valutare: fast food in una variabile separata.
-- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 17 test.
+- **Percorsi di visto, prima versione** (06/10/2026): `pathways.py` + `pathways.yaml`, 18 test.
   7 percorsi in BOZZA, tutti con `verified_on: null` (i siti governativi sono bloccati dalla sessione
   cloud: vanno controllati da Livia sul sito ufficiale): libera circolazione UE/SEE/CH, Working Holiday
   Australia 417, Nuova Zelanda, Canada IEC (lotteria), F-1 e H-1B (lotteria) USA, Skilled Worker UK.
@@ -219,6 +219,12 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
   volta sola, solo lavori temporanei e max 3 mesi per datore, studio 6 mesi, 12 mesi (+3 con lavoro
   stagionale), da 770 NZD. Famiglia ammessa con visto proprio (quindi niente `no_dependants`).
   Requisiti senza campo nel profilo (assicurazione, passaporto) vanno in `notes`, mostrate all'utente.
+  **Canada IEC Working Holiday verificato da Livia il 28/10/2026** (pagina "Italy—Working Holiday"):
+  18–35 inclusi, 2.500 CAD, niente persone a carico, **residenza in Italia** con certificato
+  (`resident_in_citizenship` + `residence_country` nel profilo: chi è iscritto all'AIRE non può),
+  dal 01/11/2022 massimo 2 partecipazioni IEC in qualsiasi categoria (`max_times`), 12 mesi, 184,75 CAD.
+  Ancora da verificare: la probabilità di estrazione (pagina "Rounds of invitations"). Le categorie
+  Young Professionals e International Co-op non sono ancora scritte.
   Il profilo può avere visti già posseduti (`held`, con scadenza): sono "attivi" senza rifare i requisiti.
   Esiti per città: nel tuo Paese / visto posseduto / requisiti soddisfatti / mancanti / "non lo sappiamo
   ancora" (Paese senza percorsi scritti). Per i percorsi con limite d'età calcola quando si chiude la
@@ -274,6 +280,6 @@ Per comandi Python multi-riga in PowerShell usare un here-string: `@' ... '@ | p
 4. Scaricare le altre regioni UCDB (o il file globale) per la copertura mondiale.
 5. Tier A: dati economici verificati per ~40 città + motore fiscale per ~10 Paesi.
 6. Modello gerarchico costi/stipendi per i tier B e C, con validazione leave-one-out.
-7. Percorsi visto: verificare i 5 ancora in bozza (Australia e Nuova Zelanda fatte), poi aggiungerne altri (Giappone, Corea, Singapore,
+7. Percorsi visto: verificare i 4 ancora in bozza (Australia, Nuova Zelanda, Canada fatti; manca la probabilità IEC), poi aggiungerne altri (Giappone, Corea, Singapore,
    Regno Unito per laureati, Germania per non UE...) e altre cittadinanze.
 8. Quiz, recommender con Monte Carlo, share card.

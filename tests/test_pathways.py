@@ -14,7 +14,7 @@ TODAY = date(2026, 10, 6)
 
 
 def profile(**kw):
-    base = {"citizenships": ["ITA"], "birth_date": date(2001, 3, 15), "degree": "bachelor",
+    base = {"citizenships": ["ITA"], "residence_country": "ITA", "birth_date": date(2001, 3, 15), "degree": "bachelor",
             "dependants": False, "funds_eur": 6000, "job_offers": [], "admissions": [], "held": []}
     return {**base, **kw}
 
@@ -73,6 +73,15 @@ def test_working_holiday_only_once():
     assert again["status"] == "not_eligible" and "una volta sola" in again["missing"][0]
     assert by_country(profile(previous_visas=["au_working_holiday_417"]))["NZL"]["status"] == "eligible"
     assert by_country(profile(previous_visas=["nz_working_holiday"]))["NZL"]["status"] == "not_eligible"
+
+
+def test_canada_needs_residence_and_allows_two_participations():
+    assert by_country(profile())["CAN"]["status"] == "eligible"
+    abroad = by_country(profile(residence_country="USA"))["CAN"]
+    assert abroad["status"] == "not_eligible" and "residenza" in abroad["missing"][0]
+    assert by_country(profile(previous_visas=["ca_iec_working_holiday"]))["CAN"]["status"] == "eligible"
+    twice = by_country(profile(previous_visas=["ca_iec_working_holiday"] * 2))["CAN"]
+    assert twice["status"] == "not_eligible" and "massimo 2 volte" in twice["missing"][0]
 
 
 def test_funds_converted_from_profile_eur():

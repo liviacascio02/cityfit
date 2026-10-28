@@ -20,12 +20,12 @@ from cityfit.ucdb import CONFIG, ROOT, ValidationError
 
 DEFAULT_DB = ROOT / "data" / "cityfit.duckdb"
 
-REQUIREMENTS = {"age_min", "age_max", "age_max_by_citizenship", "not_previously", "degree", "job_offer", "sponsor_salary", "admission", "funds",
+REQUIREMENTS = {"age_min", "age_max", "age_max_by_citizenship", "not_previously", "max_times", "resident_in_citizenship", "degree", "job_offer", "sponsor_salary", "admission", "funds",
                 "no_dependants"}
 DEGREES = ["none", "bachelor", "master", "phd"]
 CERTAINTY = {"certain": 1.0, "likely": 0.9}  # lottery: selection_probability del percorso
 WORK = {"full", "limited", "on_campus", "none"}
-PROFILE_KEYS = {"citizenships", "birth_date", "degree", "dependants", "funds_eur", "job_offers", "previous_visas",
+PROFILE_KEYS = {"citizenships", "birth_date", "degree", "dependants", "funds_eur", "job_offers", "previous_visas", "residence_country",
                 "admissions", "held"}
 
 # Ordine con cui si sceglie il percorso "migliore" per un Paese.
@@ -88,6 +88,12 @@ def check_config(cfg: dict, countries: set[str] | None = None) -> None:
                    for c in by_cit if "any" not in p.get("citizenships", []) and c not in allowed]
         errors += [f"{pid}: not_previously cita un percorso inesistente {x}"
                    for x in req.get("not_previously", []) if x not in cfg["pathways"]]
+        if "max_times" in req:
+            mt = req["max_times"]
+            if not isinstance(mt.get("limit"), int) or mt["limit"] < 1:
+                errors.append(f"{pid}: max_times.limit deve essere un intero >= 1")
+            errors += [f"{pid}: max_times cita un percorso inesistente {x}"
+                       for x in mt.get("pathways", []) if x not in cfg["pathways"]]
         if p.get("allows", {}).get("work") not in WORK:
             errors.append(f"{pid}: allows.work deve essere uno di {sorted(WORK)}")
         if p.get("scope", "country") not in SCOPES:
@@ -164,6 +170,17 @@ def missing_requirements(req: dict, profile: dict, country: str, fx: dict, today
     done_before = set(req.get("not_previously", [])) & set(profile.get("previous_visas", []))
     if done_before:
         missing.append(f"si può avere una volta sola: l'hai già avuto ({', '.join(sorted(done_before))})")
+    if "max_times" in req:
+        mt = req["max_times"]
+        used = sum(1 for v in profile.get("previous_visas", []) if v in mt["pathways"])
+        if used >= mt["limit"]:
+            missing.append(f"si può partecipare al massimo {mt['limit']} volte: l'hai già fatto {used}")
+    if req.get("resident_in_citizenship"):
+        home = profile.get("residence_country")
+        if home is None:
+            missing.append("serve sapere in che Paese hai la residenza (residence_country nel profilo)")
+        elif home not in profile["citizenships"]:
+            missing.append(f"serve la residenza nel Paese del passaporto (la tua è in {home})")
     if "degree" in req and DEGREES.index(profile.get("degree", "none")) < DEGREES.index(req["degree"]):
         missing.append(f"serve almeno il titolo '{req['degree']}'")
     offers = [o for o in profile.get("job_offers", []) if o["country"] == country]

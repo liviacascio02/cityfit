@@ -19,6 +19,8 @@
 #   no_dependants: true    niente figli a carico al seguito
 #   not_previously         percorsi che si possono avere una volta sola (profilo: previous_visas)
 #   age_max_by_citizenship età massima diversa per cittadinanza, es. {ITA: 35, NLD: 30}
+#   max_times              {limit, pathways}: quante volte in tutto tra questi percorsi (profilo: previous_visas)
+#   resident_in_citizenship: true  residenza nel Paese del passaporto (profilo: residence_country)
 # cost: {amount, currency}  costo della domanda. to_verify: parti non ancora controllate
 # scope: country (default: vale in tutto il Paese) | place (solo nella città della scuola o del
 #        datore di lavoro, presa dal profilo: admissions/job_offers/held con `city`)
@@ -112,19 +114,30 @@ pathways:
 
   ca_iec_working_holiday:
     label: Working Holiday Canada (International Experience Canada)
-    citizenships: [ITA]
+    citizenships: [ITA]        # pagina "Italy—Working Holiday"; ogni Paese ha regole proprie
     destinations: [CAN]
     requirements:
       age_min: 18
-      age_max: 35
+      age_max: 35              # "tra 18 e 35 anni (inclusi)"
       funds: {amount: 2500, currency: CAD}
+      no_dependants: true      # "non essere accompagnato da persone a carico"
+      resident_in_citizenship: true   # residenza in Italia con certificato di residenza
+      # dal 01/11/2022 gli italiani partecipano a IEC al massimo 2 volte, in qualsiasi categoria
+      # (Young Professionals e International Co-op non sono ancora scritti come percorsi)
+      max_times: {limit: 2, pathways: [ca_iec_working_holiday]}
     allows: {live: true, study: true, work: full}
-    work_limits: permesso di lavoro "aperto" (qualsiasi datore)
-    duration: 12 mesi
+    work_limits: permesso di lavoro "aperto" (qualsiasi datore), lavoro temporaneo
+    duration: fino a 12 mesi (il permesso non può durare più del passaporto)
+    cost: {amount: 184.75, currency: CAD}   # "possono esserci altri costi" (es. biometria)
+    notes: >-
+      assicurazione sanitaria per tutto il soggiorno; biglietto di ritorno o soldi per comprarlo;
+      serve il certificato di residenza italiano
     certainty: lottery         # estrazioni da un "pool" con quota annua per Paese
-    selection_probability: 0.5 # DA VERIFICARE: dipende da quota e iscritti dell'anno
-    official_url: https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/iec.html
-    verified_on: null
+    selection_probability: 0.5 # NON VERIFICATO: dipende da posti e iscritti ("Rounds of invitations")
+    official_url: https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/iec/eligibility.html?selection=it-wh
+    # Verificato da Livia il 28/10/2026 sulla pagina "Italy—Working Holiday".
+    verified_on: 2026-10-28
+    to_verify: [probabilità di estrazione]
 
   us_f1_student:
     label: Visto studentesco USA (F-1)

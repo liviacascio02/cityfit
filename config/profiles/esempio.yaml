@@ -1,6 +1,7 @@
 # Profilo di ESEMPIO (dati inventati) per provare `python -m cityfit.pathways check`.
 # Copialo (es. config/profiles/mio.yaml) e scrivi i tuoi dati: i profili personali non vanno su GitHub.
 citizenships: [ITA]
+residence_country: ITA        # Paese di residenza ufficiale (per l'Italia: niente AIRE = residente in Italia)
 birth_date: 2001-03-15
 degree: bachelor              # titolo già ottenuto: none, bachelor, master, phd
 dependants: false             # figli a carico che verrebbero con te
