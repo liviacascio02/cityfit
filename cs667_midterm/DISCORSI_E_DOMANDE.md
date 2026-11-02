@@ -135,8 +135,13 @@ To keep loading and training manageable. It's not random: the API returns record
 **14. How did you handle the missing boroughs?**
 With the most frequent value, inside the pipeline, fitted on training data only. Borough has only 2.3% importance, so the impact is small. An improvement would be recovering the borough from the BBL code, whose first digit identifies the borough.
 
-**15. Why 87 columns?**
-One-hot encoding creates one column per category: 4 numerical features + 5 boroughs + 78 property types = 87.
+**15. What does "after one-hot encoding they become 87 columns" mean? Why 87?**
+One-hot encoding turns each category into its own column with 0 or 1, because the model only works with numbers and categories have no natural order. If we wrote Manhattan = 1, Brooklyn = 2, Queens = 3, the model would think Queens is "bigger" than Manhattan, which makes no sense. Our 4 numerical features stay as they are, borough becomes 5 columns and property type becomes 78, so 6 features become 87 columns: 4 + 5 + 78 = 87.
+
+> *In italiano:* ogni categoria diventa una colonna con 1 se l'edificio appartiene a quella categoria e 0 se no ("one-hot" = in ogni riga c'è un solo 1 acceso). Esempio: un edificio a Queens ha 1 nella colonna QUEENS e 0 nelle altre quattro dei quartieri.
+
+**15b. Doesn't one-hot encoding create too many columns?**
+For a Random Forest, 87 columns is not a problem: each tree only looks at a random subset of features at each split. With many more categories, we could group the rare property types into an "Other" category to reduce the number of columns.
 
 ## Domande probabili — parte business
 
