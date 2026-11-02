@@ -140,6 +140,11 @@ One-hot encoding turns each category into its own column with 0 or 1, because th
 
 > *In italiano:* ogni categoria diventa una colonna con 1 se l'edificio appartiene a quella categoria e 0 se no ("one-hot" = in ogni riga c'è un solo 1 acceso). Esempio: un edificio a Queens ha 1 nella colonna QUEENS e 0 nelle altre quattro dei quartieri.
 
+**15c. What do you mean by "Random Forest doesn't need scaling"?**
+Scaling means putting all features on the same range, for example from 0 to 1. Models based on distances or weights, like linear regression or K-means, need it, because building area goes up to millions of square feet while occupancy goes from 0 to 100, and the bigger numbers would dominate. A decision tree only asks yes/no questions like "is the area bigger than 50,000 square feet?". Scaling changes the numbers but not their order, so the tree finds exactly the same splits. That's why we didn't scale.
+
+> *In italiano:* scalare = mettere tutte le variabili sulla stessa scala (es. da 0 a 1). Serve ai modelli che fanno calcoli con le distanze o i pesi, non agli alberi, che chiedono solo "è più grande o più piccolo di…?": l'ordine dei valori non cambia, quindi le risposte nemmeno.
+
 **15b. Doesn't one-hot encoding create too many columns?**
 For a Random Forest, 87 columns is not a problem: each tree only looks at a random subset of features at each split. With many more categories, we could group the rare property types into an "Other" category to reduce the number of columns.
 
