@@ -109,7 +109,14 @@ The median is 73 and the 99th percentile about 320, so 1,000 is more than ten ti
 The same building can appear in 2022 and 2023 with almost identical characteristics. With a random split, the model could see a building in training and be tested on the same building, which would make results look better than they are. We split by property ID and checked: zero shared properties.
 
 **6. Why didn't you use emissions or ENERGY STAR score as features?**
-They are calculated from energy use itself: emissions have a 0.98 correlation with energy. Using them would be data leakage: the model would see the answer.
+Emissions are almost the same as energy use, with a correlation of 0.98, because they are calculated from it. It's like kilometers and miles: the same thing, in a different unit. If we gave emissions to the model, we would give it the answer, so it wouldn't really learn anything. This is called data leakage. For the same reason, we didn't use the ENERGY STAR score, because it is also calculated from energy use.
+
+> *In italiano:* le emissioni sono calcolate come energia × un numero fisso, quindi sono l'energia "tradotta" in tonnellate di CO₂. Darle al modello vorrebbe dire dargli la risposta.
+
+**6b. How did you leave them out?**
+We chose only six features as model inputs: building area, property type, borough, year built, occupancy and number of buildings. Emissions and ENERGY STAR score were never in that list, so the model never sees them. We only showed them in the heatmap, to explain why using them would be data leakage.
+
+> *In italiano:* nel notebook, allo Step 4, la lista `features` contiene solo 6 colonne su 265. Le emissioni e l'ENERGY STAR score non ci sono: non c'era niente da togliere, bastava non metterle.
 
 **7. Why is the baseline the median and not the mean?**
 The mean is pulled up by a few huge values; the median represents a typical building. It's the simplest reasonable guess, and a model must beat it to be useful.
@@ -144,6 +151,11 @@ One-hot encoding turns each category into its own column with 0 or 1, because th
 Scaling means putting all features on the same range, for example from 0 to 1. Models based on distances or weights, like linear regression or K-means, need it, because building area goes up to millions of square feet while occupancy goes from 0 to 100, and the bigger numbers would dominate. A decision tree only asks yes/no questions like "is the area bigger than 50,000 square feet?". Scaling changes the numbers but not their order, so the tree finds exactly the same splits. That's why we didn't scale.
 
 > *In italiano:* scalare = mettere tutte le variabili sulla stessa scala (es. da 0 a 1). Serve ai modelli che fanno calcoli con le distanze o i pesi, non agli alberi, che chiedono solo "è più grande o più piccolo di…?": l'ordine dei valori non cambia, quindi le risposte nemmeno.
+
+**15d. Why random_state = 42?**
+Random Forest and the train-test split use randomness. Setting random_state fixes it, so every time we run the notebook we get exactly the same results, and anyone can reproduce them. The number 42 has no special meaning: any number works. It's just a common convention among programmers.
+
+> *In italiano:* fissa il "caso", così i numeri sono sempre uguali a ogni esecuzione. Il 42 è una battuta tra programmatori (dalla *Guida galattica per autostoppisti*): va bene qualsiasi numero, purché sia sempre lo stesso.
 
 **15b. Doesn't one-hot encoding create too many columns?**
 For a Random Forest, 87 columns is not a problem: each tree only looks at a random subset of features at each split. With many more categories, we could group the rare property types into an "Other" category to reduce the number of columns.
