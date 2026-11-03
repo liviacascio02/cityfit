@@ -99,6 +99,11 @@ Energy use doesn't grow in a straight line with every feature, and we have categ
 **2. Your R² is 0.017. Isn't the model useless?**
 No. R² is dominated by 13 extreme buildings that cause 52.5% of the error: one error of 41 billion kBtu weighs more than thousands of normal buildings. On the 9,353 typical buildings R² is 0.645, and the MAE is 30% lower than the baseline. The low R² mainly tells us about data quality problems.
 
+> *In italiano:* l'R² è un voto da 0 a 1 su quanto il modello spiega le differenze tra edifici. Guarda gli errori al quadrato, quindi pochi errori enormi (i 13 record assurdi) lo fanno crollare, come un "−1000" scritto per sbaglio che rovina la media di una classe.
+
+**2b. What does R² mean, in simple words?**
+R squared is like a grade from 0 to 1: it shows how much of the difference between buildings the model can explain. 0 means no better than giving the same number to every building; 1 means perfect. Without the 13 impossible records, our R² is 0.65: the model explains about two thirds of the differences.
+
 **3. Why didn't you remove the extreme values from the test set too?**
 To keep the evaluation honest. In the real world the model will also receive wrong reports, so the test set must look like real data. We removed them only from training, so the model doesn't learn from them, and we report results both with and without them.
 
@@ -133,6 +138,11 @@ Yes, in an earlier version. Randomized search with grouped cross-validation chos
 **11. What are the points on the left of the actual vs predicted plot?**
 Buildings that reported zero energy use. The model predicts a normal value for them, so it overestimates. Zero energy for a whole year is suspicious too; investigating or removing those records is a next step.
 
+**11b. How do you read the actual vs predicted plot?**
+Each dot is a building. If the prediction were perfect, the dot would be on the red line. Most buildings are close to the line, so the model works well for typical buildings. For buildings that use very little energy, it predicts too much; for the few buildings with huge values, it predicts too little. The model pulls extreme values toward the middle.
+
+> *In italiano:* sopra la linea = previsione troppo alta (overestimate), sotto = troppo bassa (underestimate). Il modello fa una media, quindi "avvicina" gli estremi ai valori normali.
+
 **12. How do you know you're not overfitting?**
 We evaluate only on buildings the model never saw, and they are separated by property ID. The Random Forest averages 100 trees, which reduces overfitting. A next step is to compare training and test scores directly, or plot a validation curve.
 
@@ -147,17 +157,17 @@ One-hot encoding turns each category into its own column with 0 or 1, because th
 
 > *In italiano:* ogni categoria diventa una colonna con 1 se l'edificio appartiene a quella categoria e 0 se no ("one-hot" = in ogni riga c'è un solo 1 acceso). Esempio: un edificio a Queens ha 1 nella colonna QUEENS e 0 nelle altre quattro dei quartieri.
 
-**15c. What do you mean by "Random Forest doesn't need scaling"?**
+**15b. What do you mean by "Random Forest doesn't need scaling"?**
 Scaling means putting all features on the same range, for example from 0 to 1. Models based on distances or weights, like linear regression or K-means, need it, because building area goes up to millions of square feet while occupancy goes from 0 to 100, and the bigger numbers would dominate. A decision tree only asks yes/no questions like "is the area bigger than 50,000 square feet?". Scaling changes the numbers but not their order, so the tree finds exactly the same splits. That's why we didn't scale.
 
 > *In italiano:* scalare = mettere tutte le variabili sulla stessa scala (es. da 0 a 1). Serve ai modelli che fanno calcoli con le distanze o i pesi, non agli alberi, che chiedono solo "è più grande o più piccolo di…?": l'ordine dei valori non cambia, quindi le risposte nemmeno.
 
-**15d. Why random_state = 42?**
+**15c. Why random_state = 42?**
 Random Forest and the train-test split use randomness. Setting random_state fixes it, so every time we run the notebook we get exactly the same results, and anyone can reproduce them. The number 42 has no special meaning: any number works. It's just a common convention among programmers.
 
 > *In italiano:* fissa il "caso", così i numeri sono sempre uguali a ogni esecuzione. Il 42 è una battuta tra programmatori (dalla *Guida galattica per autostoppisti*): va bene qualsiasi numero, purché sia sempre lo stesso.
 
-**15b. Doesn't one-hot encoding create too many columns?**
+**15d. Doesn't one-hot encoding create too many columns?**
 For a Random Forest, 87 columns is not a problem: each tree only looks at a random subset of features at each split. With many more categories, we could group the rare property types into an "Other" category to reduce the number of columns.
 
 ## Domande probabili — parte business
@@ -169,7 +179,7 @@ First the city, to decide which buildings to audit under Local Laws 84 and 97. T
 A NYC law that sets carbon emission limits for most buildings over 25,000 sq ft, starting in 2024. Buildings above the limit pay fines, so knowing which buildings use more energy than expected has a direct financial value. Local Law 84 is the one that requires buildings to report their energy and water use every year: that's our dataset.
 
 **18. What happens if the model is wrong?**
-Two types of mistakes. A false alarm sends an auditor to an efficient building: wasted time and money. A missed building keeps wasting energy and emitting. That's why we recommend using the model only to prioritize audits, not as proof to fine anyone.
+Two types of mistakes. A false alarm sends an auditor to an efficient building: wasted time and money. A missed building keeps its high energy use hidden until it faces fines. That's why we recommend using the model only to prioritize audits, not as proof to fine anyone.
 
 **19. Can you trust self-reported data?**
 Not completely, and that's one of our findings: impossible values like 1 sq ft buildings exist. Our first recommendation is to check reports at submission with simple rules, which is cheap and would remove most of the extreme errors.
