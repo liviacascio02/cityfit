@@ -199,7 +199,7 @@ node(x + 1.7, y, 7.0, 1.0, "3. Tuning and evaluation", ["Network size search · 
 node(x + 1.7, y, 7.0, 1.0, "4. Interpretation", ["Permutation feature importance · error analysis"], LIGHT); y += 1.05
 caption(x, y, W, "Figure 3. System architecture and research workflow."); y += 0.65
 
-top = y; hgt = 3.7
+top = y; hgt = 3.2
 ins = ["Area (log)", "No. buildings (log)", "Year built", "Occupancy", "Property type (78)", "Borough (5)"]
 xi, xh, xo = x + 2.6, x + 5.6, x + 8.4
 yi = [top + 0.3 + k * (hgt - 0.6) / 5 for k in range(6)]
@@ -225,10 +225,12 @@ th = table(x, y, W, [["Network (hidden layers)", "Alpha", "Epochs", "Validation 
                      ["Large (128, 64, 32)", "0.0001", "75", "0.464"]],
            [3.9, 1.5, 1.5, 3.5], highlight=[1]); y += th + 0.2
 y = T(x, y, "The smallest network generalizes best: larger networks add weights that memorize the training data.")
-h = pic(f"{IMG}/learning.png", x, y, W); y += h + 0.05
+h = pic(f"{IMG}/learning.png", x + 0.9, y, 8.6); y += h + 0.05
 caption(x, y, W, "Figure 5. Learning curve: training loss and validation R² (log energy) by epoch."); y += 0.6
 y = T(x, y, "The network learns most of the pattern in the first five epochs; the validation R² levels off at about 0.53 and early stopping ends training at epoch 128.")
-print("col2", round(y, 2))
+ph = 34.7 - y
+placeholder(x, y, ph, "Contribution by Abhijay Gore", "To be added.")
+print("col2 abhijay box", round(ph, 2))
 
 # ---------------- COLUMN 3 ----------------
 x = X[2]; y = TOP
