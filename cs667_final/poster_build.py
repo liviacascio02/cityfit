@@ -160,126 +160,89 @@ def placeholder(x, y, h, title, text):
     box(x, y, W, h, WHITE, line=GREY, dash=True)
     tb(x + 0.3, y + 0.2, W - 0.6, h - 0.4, [(title, {"bold": True, "color": GREY}), (text, {"italic": True, "color": GREY})], anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
 
-# ---------------- COLUMN 1 ----------------
+# ---------------- COLUMN 1: shared ----------------
 x = X[0]; y = TOP
 header(x, y, "Introduction / Problem Statement"); y += 0.75
 y = T(x, y, [
     "Large buildings in New York City must report their yearly energy and water use under Local Law 84, and since 2024 Local Law 97 limits their emissions.",
-    "We use these benchmarking records to train neural networks for two tasks: **predicting how much energy a building uses** (regression) and **classifying its efficiency profile** (classification), using only basic characteristics such as size, type, age and location."])
+    "We use these benchmarking records to train neural networks that **predict how much energy a building uses** and **classify its efficiency profile**, using only basic characteristics such as size, type, age and location."])
 header(x, y, "Related Work"); y += 0.75
 y = T(x, y, [
-    "Kontokosta and Tull [1] predicted city-scale building energy use from NYC benchmarking data with machine learning, and a review by Amasyali and El-Gohary [2] identifies neural networks as one of the most common data-driven approaches.",
-    "Benchmarking data are self-reported and very skewed. We study how a neural network handles them and how much its design and preprocessing matter."])
+    "Kontokosta and Tull [1] predicted city-scale building energy use from NYC benchmarking data with machine learning, and Amasyali and El-Gohary [2] identify neural networks as one of the most common data-driven approaches. Benchmarking data, however, are self-reported and very skewed."])
 header(x, y, "Dataset Preparation"); y += 0.75
 y = T(x, y, [
     "• **Source:** NYC Open Data, Local Law 84 benchmarking 2022–present.",
-    "• **Task 1 (regression):** 50,000-record extract saved as CSV; 47,025 records with valid energy use; 138 removed with area below 100 sq ft. Target: total site energy use (kBtu). Features: building area, property type, borough, year built, occupancy, number of buildings.",
-    "• **Split:** 80/20 by property ID, so no building is in both sets: 37,511 training and 9,376 test records. 68 training records above 1,000 kBtu/sq ft removed; the test set is never cleaned.",
-    "• **Task 2 (classification):** data preparation to be added by Alexis Rivera."], spacing=8, w=10.1)
+    "• **Task 1:** 50,000-record extract; 47,025 records with valid energy use, 138 removed with area below 100 sq ft; 80/20 split by property ID (37,511 training, 9,376 test).",
+    "• **Task 2:** to be added by Alexis Rivera."], spacing=8, w=10.1)
 header(x, y, "Exploratory Data Analysis"); y += 0.75
 h = pic(f"{IMG}/distribution.png", x, y, W); y += h + 0.05
-caption(x, y, W, "Figure 1. Energy use is extremely skewed (left, skewness 148); the log transformation makes it usable (right)."); y += 0.85
-h = pic(f"{IMG}/heatmap.png", x + 0.5, y, 9.4); y += h + 0.05
+caption(x, y, W, "Figure 1. Energy use is extremely skewed (left); the log transformation makes it usable (right)."); y += 0.85
+y = T(x, y, "Energy use is driven mainly by building size (Spearman ρ = 0.78). Emissions and ENERGY STAR score are calculated from energy use, so they are not used as inputs, to avoid data leakage.")
+h = pic(f"{IMG}/heatmap.png", x + 1.9, y - 0.1, 6.6); y += h - 0.05
 caption(x, y, W, "Figure 2. Spearman correlation between numerical variables."); y += 0.6
-y = T(x, y, [
-    "These findings shaped the network: the extreme skew led us to train on log energy use, and the very different scales of the features made standardization necessary.",
-    "Building area is strongly linked to energy use (ρ = 0.78). Emissions (ρ = 0.98) and ENERGY STAR score are calculated from energy use, so they are excluded to avoid data leakage."])
+header(x, y, "Methodology"); y += 0.8
+node(x + 1.7, y, 7.0, 1.0, "1. Data", ["LL84 records, cleaned and split by property"], LIGHT); arrow(x + 5.2, y + 1.0, x + 5.2, y + 1.3); y += 1.3
+node(x + 1.7, y, 7.0, 1.0, "2. Preprocessing", ["Log of skewed values · standardization · one-hot encoding"], LIGHT)
+arrow(x + 5.2, y + 1.0, x + 1.6, y + 1.35); arrow(x + 5.2, y + 1.0, x + 5.2, y + 1.35); arrow(x + 5.2, y + 1.0, x + 8.8, y + 1.35); y += 1.35
+bw = 3.25
+node(x, y, bw, 1.5, "Task 1", ["MLP regression", "Livia Cascio"], LGREEN, title_color=GREEN, line=GREEN)
+node(x + bw + 0.325, y, bw, 1.5, "Task 2", ["MLP classification", "Alexis Rivera"], WHITE, title_color=GREY, line=GREY, dash=True)
+node(x + 2 * bw + 0.65, y, bw, 1.5, "Contribution", ["to be added", "Abhijay Gore"], WHITE, title_color=GREY, line=GREY, dash=True)
+for cx in (x + bw / 2, x + 1.5 * bw + 0.325, x + 2.5 * bw + 0.65): arrow(cx, y + 1.5, x + 5.2, y + 1.85)
+y += 1.85
+node(x + 1.7, y, 7.0, 1.0, "3. Evaluation and interpretation", ["Held-out test buildings · feature importance"], LIGHT); y += 1.05
+caption(x, y, W, "Figure 3. System architecture and research workflow."); y += 0.6
 print("col1", round(y, 2))
 
-# ---------------- COLUMN 2 ----------------
+# ---------------- COLUMN 2: Task 1 (Livia) ----------------
 x = X[1]; y = TOP
-header(x, y, "Methodology"); y += 0.8
-node(x + 1.7, y, 7.0, 1.0, "1. Data", ["LL84 benchmarking records, cleaned and split by property"], LIGHT); arrow(x + 5.2, y + 1.0, x + 5.2, y + 1.3); y += 1.3
-node(x + 1.7, y, 7.0, 1.25, "2. Neural network preprocessing", ["Log of skewed features · standardization", "one-hot encoding · log target"], LIGHT)
-arrow(x + 5.2, y + 1.25, x + 2.6, y + 1.6); arrow(x + 5.2, y + 1.25, x + 7.8, y + 1.6); y += 1.6
-node(x + 0.2, y, 4.8, 1.55, "Task 1: MLP regression", ["Energy use (kBtu)", "Livia Cascio"], LGREEN, title_color=GREEN, line=GREEN)
-node(x + 5.4, y, 4.8, 1.55, "Task 2: MLP classification", ["Efficiency profile", "Alexis Rivera"], WHITE, title_color=GREY, line=GREY, dash=True)
-arrow(x + 2.6, y + 1.55, x + 5.2, y + 1.9); arrow(x + 7.8, y + 1.55, x + 5.2, y + 1.9); y += 1.9
-node(x + 1.7, y, 7.0, 1.0, "3. Tuning and evaluation", ["Network size search · early stopping · held-out test"], LIGHT); arrow(x + 5.2, y + 1.0, x + 5.2, y + 1.3); y += 1.3
-node(x + 1.7, y, 7.0, 1.0, "4. Interpretation", ["Permutation feature importance · error analysis"], LIGHT); y += 1.05
-caption(x, y, W, "Figure 3. System architecture and research workflow."); y += 0.65
-
-top = y; hgt = 3.2
+header(x, y, "Task 1: Energy Use Regression"); y += 0.8
+top = y; hgt = 3.0
 ins = ["Area (log)", "No. buildings (log)", "Year built", "Occupancy", "Property type (78)", "Borough (5)"]
 xi, xh, xo = x + 2.6, x + 5.6, x + 8.4
-yi = [top + 0.3 + k * (hgt - 0.6) / 5 for k in range(6)]
-yh = [top + 0.22 + k * (hgt - 0.44) / 7 for k in range(8)]
+yi = [top + 0.25 + k * (hgt - 0.5) / 5 for k in range(6)]
+yh = [top + 0.2 + k * (hgt - 0.4) / 7 for k in range(8)]
 yo = top + hgt / 2
 for a in yi:
     for b in yh: line(xi, a, xh, b)
 for b in yh: line(xh, b, xo, yo)
 for k, a in enumerate(yi):
-    circle(xi, a, 0.18, LIGHT, BLUE)
+    circle(xi, a, 0.16, LIGHT, BLUE)
     tb(x, a - 0.2, 2.25, 0.4, ins[k], size=14, color=TXT, align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE)
-for b in yh: circle(xh, b, 0.18, LGREEN, GREEN)
-circle(xo, yo, 0.26, LRED, RED)
-tb(xo + 0.38, yo - 0.45, 1.6, 0.9, ["Log energy", "use"], size=14, color=TXT, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+for b in yh: circle(xh, b, 0.16, LGREEN, GREEN)
+circle(xo, yo, 0.24, LRED, RED)
+tb(xo + 0.36, yo - 0.45, 1.6, 0.9, ["Log energy", "use"], size=14, color=TXT, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
 tb(xh - 1.2, top + hgt + 0.02, 2.4, 0.4, "32 ReLU neurons", size=14, color=GREEN, bold=True, align=PP_ALIGN.CENTER)
 tb(xi - 1.2, top + hgt + 0.02, 2.4, 0.4, "87 inputs", size=14, color=BLUE, bold=True, align=PP_ALIGN.CENTER)
 y = top + hgt + 0.45
 caption(x, y, W, "Figure 4. Final regression network: 87 inputs, one hidden layer of 32 neurons, one output."); y += 0.6
-y = T(x, y, "The Multi-Layer Perceptron learns its weights with the Adam optimizer [3]. Early stopping keeps 10% of the training data aside and halts training when the validation score stops improving, to avoid overfitting.")
-tb(x, y, W, 0.5, "Table 1. Network size search (best alpha per size), validation set split by property.", size=CAP, color=GREY, italic=True, align=PP_ALIGN.CENTER); y += 0.5
-th = table(x, y, W, [["Network (hidden layers)", "Alpha", "Epochs", "Validation R² (log)"],
-                     ["Small (32)", "0.0001", "62", "0.503"], ["Medium (64, 32)", "0.01", "58", "0.502"],
-                     ["Large (128, 64, 32)", "0.0001", "75", "0.464"]],
-           [3.9, 1.5, 1.5, 3.5], highlight=[1]); y += th + 0.2
-y = T(x, y, "The smallest network generalizes best: larger networks add weights that memorize the training data.")
-h = pic(f"{IMG}/learning.png", x + 0.9, y, 8.6); y += h + 0.05
-caption(x, y, W, "Figure 5. Learning curve: training loss and validation R² (log energy) by epoch."); y += 0.6
-y = T(x, y, "The network learns most of the pattern in the first five epochs; the validation R² levels off at about 0.53 and early stopping ends training at epoch 128.")
-ph = 34.7 - y
-placeholder(x, y, ph, "Contribution by Abhijay Gore", "To be added.")
-print("col2 abhijay box", round(ph, 2))
-
-# ---------------- COLUMN 3 ----------------
-x = X[2]; y = TOP
-header(x, y, "Results: Task 1, Energy Use Regression"); y += 0.8
-tb(x, y, W, 0.5, "Table 2. Results on the 9,376 test records (energy in million kBtu).", size=CAP, color=GREY, italic=True, align=PP_ALIGN.CENTER); y += 0.5
-th = table(x, y, W, [["Model", "MAE", "Median error", "R² (EUI ≤ 1,000)", "R² (log)"],
-                     ["Baseline (median)", "12.92", "2.57", "−0.03", "0.00"],
-                     ["Random Forest (midterm)", "9.17", "1.24", "0.56", "0.42"],
-                     ["MLP (64, 32)", "9.96", "1.17", "−0.26", "0.46"],
-                     ["MLP small (32), final", "9.39", "1.16", "0.49", "0.47"]],
-           [3.5, 1.3, 1.8, 2.2, 1.6], size=15, highlight=[4]); y += th + 0.25
-bar_chart(x, y, W / 2 - 0.1, 3.6, ["Baseline", "Random Forest", "MLP (64, 32)", "MLP final"], [("Median error", (2.57, 1.24, 1.17, 1.16))], [GREEN], fmt="0.00", title="Median absolute error (M kBtu)", max_v=3.2)
-bar_chart(x + W / 2 + 0.1, y, W / 2 - 0.1, 3.6, ["Baseline", "Random Forest", "MLP (64, 32)", "MLP final"], [("R² log", (0.0, 0.42, 0.46, 0.47))], [GREEN], fmt="0.00", title="R² on log scale", max_v=0.6)
-y += 3.65
-caption(x, y, W, "Figure 6. Accuracy for a typical building: lower error and higher R² are better."); y += 0.6
-y = T(x, y, [
-    "The final network has the **lowest median error** (1.16 million kBtu) and the **highest R² on a log scale** (0.47): it is the most accurate model for a typical building.",
-    "The first, larger network made very large errors on a few huge buildings; the smaller network fixed most of them, although the Random Forest is still better on the largest buildings."], spacing=8)
-h = pic(f"{IMG}/mlp_actual_pred.png", x + 1.7, y, 7.0); y += h + 0.05
-caption(x, y, W, "Figure 7. Final network: actual vs. predicted energy use (log1p kBtu).", h=0.5); y += 0.6
-bar_chart(x, y, W, 4.0, ["Building area", "Occupancy", "Property type", "Year built", "Borough", "No. of buildings"],
+y = T(x, y, "A Multi-Layer Perceptron trained with the Adam optimizer [3] on log energy use. Of three network sizes, the smallest generalized best; early stopping halts training when the validation score stops improving.")
+tb(x, y, W, 0.5, "Table 1. Results on the 9,376 test records (energy in million kBtu).", size=CAP, color=GREY, italic=True, align=PP_ALIGN.CENTER); y += 0.5
+th = table(x, y, W, [["Model", "MAE", "Median error", "R² (log)"],
+                     ["Baseline (median)", "12.92", "2.57", "0.00"],
+                     ["Random Forest (midterm)", "9.17", "1.24", "0.42"],
+                     ["MLP, final", "9.39", "1.16", "0.47"]],
+           [4.3, 1.8, 2.3, 2.0], size=15, highlight=[3]); y += th + 0.3
+bar_chart(x, y, W / 2 - 0.1, 3.4, ["Baseline", "Random Forest", "MLP final"], [("Median error", (2.57, 1.24, 1.16))], [GREEN], fmt="0.00", title="Median absolute error (M kBtu)", max_v=3.2)
+bar_chart(x + W / 2 + 0.1, y, W / 2 - 0.1, 3.4, ["Baseline", "Random Forest", "MLP final"], [("R² log", (0.0, 0.42, 0.47))], [GREEN], fmt="0.00", title="R² on log scale", max_v=0.6)
+y += 3.45
+caption(x, y, W, "Figure 5. Accuracy for a typical building: lower error and higher R² are better."); y += 0.6
+y = T(x, y, "The network has the **lowest median error** and the **highest R² on a log scale**: it is the most accurate model for a typical building. For the very largest buildings, the Random Forest from our midterm is still more accurate.")
+bar_chart(x, y, W, 3.6, ["Building area", "Occupancy", "Property type", "Year built", "Borough", "No. of buildings"],
           [("Drop in R²", (0.814, 0.142, 0.089, 0.025, 0.014, 0.005))], [GREEN], fmt="0.00", title="Permutation importance (drop in R² when shuffled)", max_v=1.0, label_size=13)
-y += 4.05
-caption(x, y, W, "Figure 8. Feature importance of the final network, on 2,000 test records."); y += 0.6
-y = T(x, y, "Building area is by far the most important input, followed by occupancy and property type.")
+y += 3.65
+caption(x, y, W, "Figure 6. What the network relies on: building area by far, then occupancy and property type."); y += 0.6
+refs = [
+    "[1] C. E. Kontokosta and C. Tull, \"A data-driven predictive model of city-scale energy use in buildings,\" Applied Energy, vol. 197, pp. 303–317, 2017.",
+    "[2] K. Amasyali and N. M. El-Gohary, \"A review of data-driven building energy consumption prediction studies,\" Renewable and Sustainable Energy Reviews, vol. 81, pp. 1192–1205, 2018.",
+    "[3] D. P. Kingma and J. Ba, \"Adam: A method for stochastic optimization,\" International Conference on Learning Representations (ICLR), 2015."]
+concl = [
+    "• Task 1: a small neural network predicts a typical building's energy use better than our earlier models, and data preparation was as important as the model.",
+    "• Task 2 and further conclusions: to be added."]
 header(x, y, "Conclusions and Future Work"); y += 0.75
-y = T(x, y, [
-    "• A small neural network predicts a typical building's energy use better than our earlier models; bigger networks overfit.",
-    "• Log transformation and standardization made the network usable on very skewed data.",
-    "• **Future work:** full 2022–2025 dataset, more building characteristics, and better handling of the largest buildings."], spacing=8, w=10.1)
-print("col3", round(y, 2))
-
-# ---------------- COLUMN 4 ----------------
-x = X[3]; y = TOP
-header(x, y, "Task 2: Efficiency Classification"); y += 0.8
-ph_top = y
-tail = 0.7 + est([
-    "[1] C. E. Kontokosta and C. Tull, \"A data-driven predictive model of city-scale energy use in buildings,\" Applied Energy, vol. 197, pp. 303–317, 2017.",
-    "[2] K. Amasyali and N. M. El-Gohary, \"A review of data-driven building energy consumption prediction studies,\" Renewable and Sustainable Energy Reviews, vol. 81, pp. 1192–1205, 2018.",
-    "[3] D. P. Kingma and J. Ba, \"Adam: A method for stochastic optimization,\" International Conference on Learning Representations (ICLR), 2015."], size=REF, spacing=4) + 0.25 + 2.6
-ph_h = 34.7 - tail - ph_top - 0.3
-placeholder(x, y, ph_h, "Task 2: MLP classification of efficiency profiles", "Method and results to be added by Alexis Rivera.")
-y += ph_h + 0.3
-print("alexis box", round(ph_h, 2), "x", W)
+y = T(x, y, concl, spacing=8, w=10.1)
 header(x, y, "References"); y += 0.7
-y = T(x, y, [
-    "[1] C. E. Kontokosta and C. Tull, \"A data-driven predictive model of city-scale energy use in buildings,\" Applied Energy, vol. 197, pp. 303–317, 2017.",
-    "[2] K. Amasyali and N. M. El-Gohary, \"A review of data-driven building energy consumption prediction studies,\" Renewable and Sustainable Energy Reviews, vol. 81, pp. 1192–1205, 2018.",
-    "[3] D. P. Kingma and J. Ba, \"Adam: A method for stochastic optimization,\" International Conference on Learning Representations (ICLR), 2015."], size=REF, spacing=4)
+y = T(x, y, refs, size=REF, spacing=4)
 qy = max(y, 34.7 - 2.6)
 box(x, qy, 2.6, 2.6, WHITE, line=GREY, dash=True, shape=MSO_SHAPE.RECTANGLE)
 tb(x, qy, 2.6, 2.6, ["QR code", "(to add)"], size=14, color=GREY, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
@@ -289,5 +252,15 @@ tb(x + 2.9, qy, W - 2.9, 2.6, [("Scan for Full Research Report", {"bold": True, 
                                ("Livia Cascio · lc39071n@pace.edu", {"size": 15}),
                                ("Alexis Rivera · ar02328n@pace.edu", {"size": 15}),
                                ("Abhijay Gore · ag29609n@pace.edu", {"size": 15})], spacing=2, anchor=MSO_ANCHOR.MIDDLE)
-print("col4 end", round(y, 2), "qr", round(qy, 2))
+print("col2 end", round(y, 2), "qr", round(qy, 2))
+
+# ---------------- COLUMN 3: Task 2 (Alexis) ----------------
+x = X[2]; y = TOP
+header(x, y, "Task 2: Efficiency Classification"); y += 0.8
+placeholder(x, y, 34.7 - y, "Task 2: MLP classification of efficiency profiles", "Method and results to be added by Alexis Rivera.")
+
+# ---------------- COLUMN 4: Abhijay ----------------
+x = X[3]; y = TOP
+header(x, y, "Abhijay Gore's Contribution"); y += 0.8
+placeholder(x, y, 34.7 - y, "Contribution by Abhijay Gore", "To be added.")
 prs.save(OUT); print("saved")
